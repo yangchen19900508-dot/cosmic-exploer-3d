@@ -41,7 +41,7 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.includes('/assets/'),
+            urlPattern: /\/assets\//,
             handler: 'CacheFirst',
             options: {
               cacheName: 'cosmic-media-assets',
