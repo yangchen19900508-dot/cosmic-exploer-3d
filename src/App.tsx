@@ -25,6 +25,7 @@ import { TopNavBar } from './components/TopNavBar';
 import { PhysicsControlPanel } from './components/PhysicsControlPanel';
 import { GalaxyControlPanel } from './components/GalaxyControlPanel';
 import { MissionCenterPanel } from './components/MissionCenterPanel';
+import { Episode1MoonExpedition } from './components/expedition/Episode1MoonExpedition';
 import { EncyclopediaCard } from './components/EncyclopediaCard';
 import { QuickPlanetDock } from './components/QuickPlanetDock';
 import { RealScaleBanner } from './components/RealScaleBanner';
@@ -156,7 +157,7 @@ export const App: React.FC = () => {
 
   // 计算当前 3D 画布应该展示的宇宙尺度
   const sceneScope: SceneScope = useMemo(() => {
-    if (mode === 'solar') return 'solar';
+    if (mode === 'solar' || mode === 'expedition') return 'solar';
     if (mode === 'galaxy') {
       return galaxyState.subView === 'interior' ? 'galaxy-interior' : 'galaxy-group';
     }
@@ -650,8 +651,22 @@ export const App: React.FC = () => {
         />
       )}
 
+      {/* 第 1 集互动电影远征：《呦呦与来奇的登月首航》 */}
+      {hasStarted && mode === 'expedition' && (
+        <Episode1MoonExpedition
+          onCelebrationBurst={() => setFireworksKey((k) => k + 1)}
+          onEpisodeCompleted={() => {
+            pushToast(
+              'info',
+              '🌙 第 1 集登月首航圆满通关！',
+              '呦呦舰长与小狗来奇解锁「月球南极先锋勋章」，随时可重玩任意关卡！',
+            );
+          }}
+        />
+      )}
+
       {/* 右侧儿童友好科普百科卡片 + 太空播报员真人语音 */}
-      {hasStarted && selectedBody && (
+      {hasStarted && mode !== 'expedition' && selectedBody && (
         <EncyclopediaCard
           body={selectedBody}
           scaleMode={physics.scaleMode}
@@ -678,7 +693,7 @@ export const App: React.FC = () => {
       )}
 
       {/* 底部快捷天体选择栏（随当前宇宙尺度自动切换列表） */}
-      {hasStarted && (
+      {hasStarted && mode !== 'expedition' && (
         <QuickPlanetDock
           sceneScope={sceneScope}
           selectedBodyId={selectedBodyId}

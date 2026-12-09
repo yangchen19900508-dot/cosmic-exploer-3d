@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, Compass, Sun, Sparkles, Trophy, Focus } from 'lucide-react';
+import { Volume2, VolumeX, Compass, Sun, Sparkles, Trophy, Focus, Rocket } from 'lucide-react';
 import { GameMode } from '../types/cosmos';
 
 interface TopNavBarProps {
@@ -38,6 +38,20 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
       {/* 中间三大模式无缝切换栏 */}
       <nav className="pointer-events-auto glass-panel rounded-2xl p-1 flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onModeChange('expedition')}
+          className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            mode === 'expedition'
+              ? 'bg-gradient-to-r from-amber-500/40 to-rose-500/40 text-white border border-amber-300/80 shadow-inner shadow-amber-400/25'
+              : 'text-amber-200/90 hover:text-white hover:bg-amber-500/15 border border-amber-400/30'
+          }`}
+        >
+          <Rocket className="w-4 h-4 text-amber-300 shrink-0" />
+          <span className="hidden md:inline">登月远征·第1集</span>
+          <span className="md:hidden">登月剧</span>
+        </button>
+
         <button
           type="button"
           onClick={() => onModeChange('solar')}

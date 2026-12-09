@@ -1,4 +1,4 @@
-export type GameMode = 'solar' | 'galaxy' | 'mission';
+export type GameMode = 'solar' | 'galaxy' | 'mission' | 'expedition';
 
 export type GalaxySubView = 'group' | 'interior';
 
