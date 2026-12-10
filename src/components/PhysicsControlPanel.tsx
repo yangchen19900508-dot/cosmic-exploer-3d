@@ -67,7 +67,7 @@ export const PhysicsControlPanel: React.FC<PhysicsControlPanelProps> = ({
 
   if (collapsed) {
     return (
-      <div className="fixed left-3 top-[68px] z-30 flex flex-col gap-2">
+      <div className="fixed left-3 top-[var(--hud-top)] z-30 flex flex-col gap-2">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
@@ -97,7 +97,7 @@ export const PhysicsControlPanel: React.FC<PhysicsControlPanelProps> = ({
   }
 
   return (
-    <aside className="fixed left-3 top-[68px] bottom-[84px] z-30 w-[282px] sm:w-[304px] pointer-events-none flex flex-col">
+    <aside className="fixed left-3 top-[var(--hud-top)] bottom-[84px] z-30 w-[282px] sm:w-[304px] pointer-events-none flex flex-col">
       <div className="pointer-events-auto glass-panel rounded-3xl flex flex-col max-h-full overflow-hidden">
         {/* 面板头部 + 折叠按钮 */}
         <div className="px-4 py-3 border-b border-slate-700/50 flex items-center justify-between shrink-0">

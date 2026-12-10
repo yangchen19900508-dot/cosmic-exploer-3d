@@ -136,7 +136,9 @@ const ReferenceOrbitRing: React.FC<{ radius: number; color: string; inclination:
       opacity: 0.15,
       depthWrite: false,
     });
-    return new THREE.Line(geo, mat);
+    const line = new THREE.Line(geo, mat);
+    line.frustumCulled = false;
+    return line;
   }, [radius, color, inclination]);
 
   useEffect(() => {
@@ -243,7 +245,9 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    return new THREE.Line(geo, mat);
+    const line = new THREE.Line(geo, mat);
+    line.frustumCulled = false;
+    return line;
   }, [data.orbitColor, trailLength]);
 
   useEffect(() => {
@@ -393,10 +397,10 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
                 e.stopPropagation();
                 onSelect(data.id);
               }}
-              className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-all border backdrop-blur-md shadow-md cursor-pointer ${
+              className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-transform border shadow-md cursor-pointer ${
                 isSelected
-                  ? 'bg-sky-500/85 border-sky-200 text-white scale-110 shadow-sky-400/50'
-                  : 'bg-slate-950/70 border-slate-500/40 text-slate-200 hover:border-sky-400/80 hover:text-white'
+                  ? 'bg-sky-500/95 border-sky-200 text-white scale-110 shadow-sky-400/50'
+                  : 'bg-slate-950/90 border-slate-500/50 text-slate-100 hover:border-sky-400/80 hover:text-white'
               }`}
             >
               {data.name}

@@ -114,7 +114,7 @@ export const Stage4IceElectrolysis: React.FC<Stage4IceElectrolysisProps> = ({ on
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
+    <div className="w-full max-w-6xl mx-auto space-y-4">
       {/* 顶部南极制氧站可视化流水线 */}
       <div className="glass-panel rounded-3xl p-5 border border-teal-400/45 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">

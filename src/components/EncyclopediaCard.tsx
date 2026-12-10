@@ -35,7 +35,7 @@ export const EncyclopediaCard: React.FC<EncyclopediaCardProps> = ({
   };
 
   return (
-    <aside className="fixed right-3 top-[68px] bottom-[84px] z-30 w-[calc(100vw-24px)] max-w-[348px] pointer-events-none flex flex-col">
+    <aside className="fixed right-3 top-[var(--hud-top)] bottom-[84px] z-30 w-[calc(100vw-24px)] max-w-[348px] pointer-events-none flex flex-col">
       <div className="pointer-events-auto glass-panel rounded-3xl flex flex-col max-h-full overflow-hidden border border-sky-400/35">
         {/* 顶部标题区 */}
         <div className="p-4 border-b border-slate-700/50 flex items-start justify-between gap-2 shrink-0">

@@ -8,6 +8,7 @@ export interface DeviceQualityProfile {
   textureHeight: number;
   bloomMipmapBlur: boolean;
   bloomIntensity: number;
+  enablePostProcessing: boolean;
   sphereSegments: number;
   trailLength: number;
   prominenceCount: number;
@@ -33,13 +34,14 @@ export function getDeviceQualityProfile(): DeviceQualityProfile {
     cachedProfile = {
       isTouchDevice: true,
       isIPadOrIOS: isIOS,
-      dpr: [1, 1.35],
-      starCount: 2600,
+      dpr: [1, 1.25],
+      starCount: 2400,
       asteroidCount: 450,
       textureWidth: 512,
       textureHeight: 256,
-      bloomMipmapBlur: true,
-      bloomIntensity: 0.78,
+      bloomMipmapBlur: false,
+      bloomIntensity: 0,
+      enablePostProcessing: false,
       sphereSegments: 48,
       trailLength: 76,
       prominenceCount: 5,
@@ -55,6 +57,7 @@ export function getDeviceQualityProfile(): DeviceQualityProfile {
       textureHeight: 512,
       bloomMipmapBlur: true,
       bloomIntensity: 0.9,
+      enablePostProcessing: true,
       sphereSegments: 64,
       trailLength: 105,
       prominenceCount: 8,

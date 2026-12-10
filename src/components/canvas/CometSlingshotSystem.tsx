@@ -58,7 +58,9 @@ const CometVisual: React.FC<{ comet: ActiveComet }> = ({ comet }) => {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    return new THREE.Line(lineGeo, mat);
+    const line = new THREE.Line(lineGeo, mat);
+    line.frustumCulled = false;
+    return line;
   }, [lineGeo, comet.color]);
 
   useEffect(() => {
@@ -154,7 +156,7 @@ const ExplosionVisual: React.FC<{ explosion: ActiveExplosion }> = ({ explosion }
 
   return (
     <group>
-      <points ref={pointsRef} geometry={particlesGeo}>
+      <points ref={pointsRef} geometry={particlesGeo} frustumCulled={false}>
         <pointsMaterial
           color={explosion.color}
           size={0.45}
@@ -332,7 +334,9 @@ export const CometSlingshotSystem: React.FC<CometSlingshotSystemProps> = ({
       opacity: 0.9,
       blending: THREE.AdditiveBlending,
     });
-    return new THREE.Line(geo, mat);
+    const line = new THREE.Line(geo, mat);
+    line.frustumCulled = false;
+    return line;
   }, [aimState, slingshotPower, solarMassMultiplier]);
 
   const elasticLineObj = useMemo(() => {
@@ -343,7 +347,9 @@ export const CometSlingshotSystem: React.FC<CometSlingshotSystemProps> = ({
       transparent: true,
       opacity: 0.95,
     });
-    return new THREE.Line(geo, mat);
+    const line = new THREE.Line(geo, mat);
+    line.frustumCulled = false;
+    return line;
   }, [aimState]);
 
   useEffect(() => {

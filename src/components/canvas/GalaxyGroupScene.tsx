@@ -594,10 +594,10 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
                 e.stopPropagation();
                 onSelectBody('milky_way');
               }}
-              className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border backdrop-blur-md transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border transition-transform cursor-pointer ${
                 selectedBodyId === 'milky_way'
-                  ? 'bg-sky-500/90 border-sky-200 text-white scale-110 shadow-lg shadow-sky-400/50'
-                  : 'bg-slate-950/75 border-sky-400/50 text-sky-200 hover:border-sky-300'
+                  ? 'bg-sky-500/95 border-sky-200 text-white scale-110 shadow-lg shadow-sky-400/50'
+                  : 'bg-slate-950/90 border-sky-400/55 text-sky-200 hover:border-sky-300'
               }`}
             >
               🌀 银河系
@@ -642,10 +642,10 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
                 e.stopPropagation();
                 onSelectBody('andromeda');
               }}
-              className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border backdrop-blur-md transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border transition-transform cursor-pointer ${
                 selectedBodyId === 'andromeda'
-                  ? 'bg-purple-500/90 border-purple-200 text-white scale-110 shadow-lg shadow-purple-400/50'
-                  : 'bg-slate-950/75 border-purple-400/50 text-purple-200 hover:border-purple-300'
+                  ? 'bg-purple-500/95 border-purple-200 text-white scale-110 shadow-lg shadow-purple-400/50'
+                  : 'bg-slate-950/90 border-purple-400/55 text-purple-200 hover:border-purple-300'
               }`}
             >
               🌌 仙女座星系 (M31)
@@ -674,10 +674,10 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
                 e.stopPropagation();
                 onSelectBody('lmc');
               }}
-              className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap border backdrop-blur-md cursor-pointer ${
+              className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap border cursor-pointer ${
                 selectedBodyId === 'lmc'
-                  ? 'bg-pink-500/90 border-pink-200 text-white scale-110'
-                  : 'bg-slate-950/75 border-pink-400/45 text-pink-200'
+                  ? 'bg-pink-500/95 border-pink-200 text-white scale-110'
+                  : 'bg-slate-950/90 border-pink-400/50 text-pink-200'
               }`}
             >
               大麦哲伦星云
@@ -706,10 +706,10 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
                 e.stopPropagation();
                 onSelectBody('smc');
               }}
-              className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap border backdrop-blur-md cursor-pointer ${
+              className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap border cursor-pointer ${
                 selectedBodyId === 'smc'
-                  ? 'bg-sky-500/90 border-sky-200 text-white scale-110'
-                  : 'bg-slate-950/75 border-sky-400/45 text-sky-200'
+                  ? 'bg-sky-500/95 border-sky-200 text-white scale-110'
+                  : 'bg-slate-950/90 border-sky-400/50 text-sky-200'
               }`}
             >
               小麦哲伦星云
@@ -728,10 +728,10 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
               e.stopPropagation();
               onSelectBody('m87');
             }}
-            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border backdrop-blur-md cursor-pointer ${
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer ${
               selectedBodyId === 'm87'
-                ? 'bg-amber-500/90 border-amber-200 text-white scale-110'
-                : 'bg-slate-950/75 border-amber-400/50 text-amber-200'
+                ? 'bg-amber-500/95 border-amber-200 text-white scale-110'
+                : 'bg-slate-950/90 border-amber-400/55 text-amber-200'
             }`}
           >
             🕳️ M87* 喷流黑洞

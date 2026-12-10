@@ -135,7 +135,7 @@ export const MissionCenterPanel: React.FC<MissionCenterPanelProps> = ({
 
   if (collapsed) {
     return (
-      <div className="fixed left-3 top-[68px] z-30">
+      <div className="fixed left-3 top-[var(--hud-top)] z-30">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
@@ -151,7 +151,7 @@ export const MissionCenterPanel: React.FC<MissionCenterPanelProps> = ({
   }
 
   return (
-    <aside className="fixed left-3 top-[68px] bottom-[84px] z-30 w-[calc(100vw-24px)] max-w-[348px] pointer-events-none flex flex-col">
+    <aside className="fixed left-3 top-[var(--hud-top)] bottom-[84px] z-30 w-[calc(100vw-24px)] max-w-[348px] pointer-events-none flex flex-col">
       <div className="pointer-events-auto glass-panel rounded-3xl flex flex-col max-h-full overflow-hidden border-amber-400/40">
         {/* 头部进度与 Tab 切换 */}
         <div className="p-3.5 border-b border-slate-700/50 shrink-0 space-y-2.5">

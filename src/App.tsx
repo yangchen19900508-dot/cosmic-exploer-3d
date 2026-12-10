@@ -577,22 +577,24 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-space-950 select-none">
-      {/* 3D 宇宙主画布（无缝承载太阳系 / 本星系群 / 星系内部黑洞） */}
-      <CosmosCanvas
-        sceneScope={sceneScope}
-        physics={physics}
-        galaxyState={galaxyState}
-        selectedBodyId={selectedBodyId}
-        onSelectBody={handleSelectBody}
-        onClearSelection={handleClearSelection}
-        cameraResetSignal={cameraResetSignal}
-        quickLaunchTrigger={quickLaunchTrigger}
-        onCosmicAlert={pushToast}
-        onSwallowedCountChange={setSwallowedCount}
-        onCollisionProgressSync={(p) =>
-          setGalaxyState((prev) => ({ ...prev, collisionProgress: p }))
-        }
-      />
+      {/* 3D 宇宙主画布（进入第 1 集全屏登月远征时暂停并卸载，杜绝背景露底并让 iPad 更清凉流畅） */}
+      {mode !== 'expedition' && (
+        <CosmosCanvas
+          sceneScope={sceneScope}
+          physics={physics}
+          galaxyState={galaxyState}
+          selectedBodyId={selectedBodyId}
+          onSelectBody={handleSelectBody}
+          onClearSelection={handleClearSelection}
+          cameraResetSignal={cameraResetSignal}
+          quickLaunchTrigger={quickLaunchTrigger}
+          onCosmicAlert={pushToast}
+          onSwallowedCountChange={setSwallowedCount}
+          onCollisionProgressSync={(p) =>
+            setGalaxyState((prev) => ({ ...prev, collisionProgress: p }))
+          }
+        />
+      )}
 
       {/* 顶部模式切换栏 + 全景重置 + 全局静音 */}
       {hasStarted && (
@@ -703,7 +705,7 @@ export const App: React.FC = () => {
 
       {/* 顶部实时物理/科普事件 Toast */}
       {hasStarted && toasts.length > 0 && (
-        <div className="fixed top-[118px] left-1/2 -translate-x-1/2 z-40 flex flex-col gap-2 w-[90vw] max-w-md pointer-events-none">
+        <div className="fixed top-[calc(var(--hud-top)+52px)] left-1/2 -translate-x-1/2 z-40 flex flex-col gap-2 w-[90vw] max-w-md pointer-events-none">
           {toasts.map((t) => {
             const style =
               t.type === 'danger'

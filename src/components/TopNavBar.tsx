@@ -24,7 +24,18 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   totalMissionsCount,
 }) => {
   return (
-    <header className="fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+    <header
+      className={`fixed top-0 left-0 right-0 z-30 flex items-center justify-between gap-2 pointer-events-none px-3 pb-2 transition-colors ${
+        mode === 'expedition'
+          ? 'bg-gradient-to-b from-[#030712] via-[#030712]/95 to-transparent'
+          : ''
+      }`}
+      style={{
+        paddingTop: 'calc(max(12px, env(safe-area-inset-top, 0px)) + 4px)',
+        paddingLeft: 'max(12px, env(safe-area-inset-left, 0px))',
+        paddingRight: 'max(12px, env(safe-area-inset-right, 0px))',
+      }}
+    >
       {/* 左侧品牌标题 */}
       <div className="pointer-events-auto glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2.5">
         <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400/30 to-sky-500/30 border border-sky-400/40 flex items-center justify-center shrink-0">
@@ -99,19 +110,21 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
       {/* 右侧操作按钮：全景视角重置 + 全局静音开关 */}
       <div className="pointer-events-auto flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onResetCamera}
-          className={`glass-panel rounded-2xl h-11 px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer active:scale-95 ${
-            hasSelection
-              ? 'text-sky-200 border-sky-400/50 hover:bg-sky-500/20'
-              : 'text-slate-200 hover:text-white hover:bg-white/10'
-          }`}
-          title="回到当前尺度全景视角"
-        >
-          <Focus className="w-4 h-4 text-sky-400" />
-          <span className="hidden sm:inline">全景视角</span>
-        </button>
+        {mode !== 'expedition' && (
+          <button
+            type="button"
+            onClick={onResetCamera}
+            className={`glass-panel rounded-2xl h-11 px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer active:scale-95 ${
+              hasSelection
+                ? 'text-sky-200 border-sky-400/50 hover:bg-sky-500/20'
+                : 'text-slate-200 hover:text-white hover:bg-white/10'
+            }`}
+            title="回到当前尺度全景视角"
+          >
+            <Focus className="w-4 h-4 text-sky-400" />
+            <span className="hidden sm:inline">全景视角</span>
+          </button>
+        )}
 
         <button
           type="button"

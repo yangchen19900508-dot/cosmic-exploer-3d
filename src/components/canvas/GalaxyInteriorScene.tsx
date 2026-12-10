@@ -562,10 +562,10 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
               e.stopPropagation();
               onSelectBody('sgr_a');
             }}
-            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border backdrop-blur-md cursor-pointer ${
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer ${
               selectedBodyId === 'sgr_a'
-                ? 'bg-orange-500/90 border-amber-200 text-white scale-110 shadow-lg shadow-orange-400/50'
-                : 'bg-slate-950/75 border-orange-400/55 text-amber-200'
+                ? 'bg-orange-500/95 border-amber-200 text-white scale-110 shadow-lg shadow-orange-400/50'
+                : 'bg-slate-950/90 border-orange-400/60 text-amber-200'
             }`}
           >
             🕳️ 人马座 A* 黑洞
@@ -583,10 +583,10 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
               e.stopPropagation();
               onSelectBody('pillars');
             }}
-            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border backdrop-blur-md cursor-pointer ${
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer ${
               selectedBodyId === 'pillars'
-                ? 'bg-teal-500/90 border-teal-200 text-white scale-110'
-                : 'bg-slate-950/75 border-teal-400/55 text-teal-200'
+                ? 'bg-teal-500/95 border-teal-200 text-white scale-110'
+                : 'bg-slate-950/90 border-teal-400/60 text-teal-200'
             }`}
           >
             ✨ 创生之柱星云
@@ -604,10 +604,10 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
               e.stopPropagation();
               onSelectBody('pulsar');
             }}
-            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border backdrop-blur-md cursor-pointer ${
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer ${
               selectedBodyId === 'pulsar'
-                ? 'bg-sky-500/90 border-sky-200 text-white scale-110'
-                : 'bg-slate-950/75 border-sky-400/55 text-sky-200'
+                ? 'bg-sky-500/95 border-sky-200 text-white scale-110'
+                : 'bg-slate-950/90 border-sky-400/60 text-sky-200'
             }`}
           >
             ⚡ 脉冲星（宇宙灯塔）

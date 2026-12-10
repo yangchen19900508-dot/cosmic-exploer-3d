@@ -52,9 +52,17 @@ export const Episode1MoonExpedition: React.FC<Episode1MoonExpeditionProps> = ({
   const currentStepIdx = STEP_PILLS.findIndex((p) => p.id === stage);
 
   return (
-    <div className="fixed inset-0 top-[64px] bottom-[12px] z-20 overflow-y-auto hud-scroll px-3 sm:px-6 pb-8">
+    <div
+      className="fixed inset-0 z-20 overflow-y-auto hud-scroll bg-[#030712] bg-[radial-gradient(ellipse_at_top,_rgba(24,54,116,0.52)_0%,_rgba(5,10,24,0.98)_55%,_#02040a_100%)]"
+      style={{
+        paddingTop: 'calc(max(12px, env(safe-area-inset-top, 0px)) + 68px)',
+        paddingBottom: 'calc(max(16px, env(safe-area-inset-bottom, 0px)) + 20px)',
+        paddingLeft: 'max(14px, env(safe-area-inset-left, 0px))',
+        paddingRight: 'max(14px, env(safe-area-inset-right, 0px))',
+      }}
+    >
       {/* 顶部任务进度导航条（方便家长和呦呦随时看到进度或跳关重玩） */}
-      <div className="max-w-5xl mx-auto mb-4">
+      <div className="w-full max-w-6xl mx-auto mb-4">
         <div className="glass-panel rounded-2xl p-2 flex items-center gap-1.5 overflow-x-auto hud-scroll-x no-scrollbar">
           {STEP_PILLS.map((pill, idx) => {
             const active = pill.id === stage;
@@ -84,8 +92,8 @@ export const Episode1MoonExpedition: React.FC<Episode1MoonExpeditionProps> = ({
 
       {/* ========= 启航封面 ========= */}
       {stage === 'briefing' && (
-        <div className="max-w-4xl mx-auto glass-panel rounded-3xl overflow-hidden border border-sky-400/45 shadow-2xl">
-          <div className="relative aspect-video bg-slate-950 overflow-hidden">
+        <div className="w-full max-w-6xl mx-auto glass-panel rounded-3xl overflow-hidden border border-sky-400/45 shadow-2xl">
+          <div className="relative aspect-[16/9] max-h-[62vh] w-full bg-slate-950 overflow-hidden">
             <img
               src="./assets/expedition/duo_bridge.jpg"
               alt="小小宇航员呦呦与AI太空小狗来奇"
@@ -194,7 +202,7 @@ export const Episode1MoonExpedition: React.FC<Episode1MoonExpeditionProps> = ({
 
       {/* ========= 通关结案科考简报 ========= */}
       {stage === 'debrief' && (
-        <div className="max-w-4xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 border border-amber-400/55 shadow-2xl space-y-6">
+        <div className="w-full max-w-6xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 border border-amber-400/55 shadow-2xl space-y-6">
           <div className="flex flex-col sm:flex-row items-center gap-4 border-b border-slate-700/60 pb-5">
             <div className="flex -space-x-3 shrink-0">
               <img

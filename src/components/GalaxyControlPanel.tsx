@@ -54,7 +54,7 @@ export const GalaxyControlPanel: React.FC<GalaxyControlPanelProps> = ({
 
   if (collapsed) {
     return (
-      <div className="fixed left-3 top-[68px] z-30 flex flex-col gap-2">
+      <div className="fixed left-3 top-[var(--hud-top)] z-30 flex flex-col gap-2">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
@@ -68,7 +68,7 @@ export const GalaxyControlPanel: React.FC<GalaxyControlPanelProps> = ({
   }
 
   return (
-    <aside className="fixed left-3 top-[68px] bottom-[84px] z-30 w-[286px] sm:w-[308px] pointer-events-none flex flex-col">
+    <aside className="fixed left-3 top-[var(--hud-top)] bottom-[84px] z-30 w-[286px] sm:w-[308px] pointer-events-none flex flex-col">
       <div className="pointer-events-auto glass-panel rounded-3xl flex flex-col max-h-full overflow-hidden border-purple-400/35">
         {/* 头部 */}
         <div className="px-4 py-3 border-b border-slate-700/50 flex items-center justify-between shrink-0">

@@ -43,7 +43,7 @@ export const CutsceneTheater: React.FC<CutsceneTheaterProps> = ({ config, onCont
   const displayImage = imgFallback ? './assets/expedition/duo_bridge.jpg' : config.fallbackImage;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
+    <div className="w-full max-w-6xl mx-auto space-y-4">
       <div className="glass-panel rounded-3xl overflow-hidden border border-amber-400/50 shadow-2xl">
         {/* 顶部影院标题栏 */}
         <div className="px-5 py-3 bg-slate-950/85 border-b border-slate-800 flex items-center justify-between gap-2">

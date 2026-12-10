@@ -192,11 +192,13 @@ export const CosmosCanvas: React.FC<CosmosCanvasProps> = ({
     <div className="fixed inset-0 w-full h-full">
       <Canvas
         dpr={quality.dpr}
-        camera={{ position: [0, 32, 58], fov: 45, near: 0.1, far: 600 }}
+        camera={{ position: [0, 32, 58], fov: 45, near: 0.5, far: 600 }}
         gl={{
-          antialias: !quality.isTouchDevice,
-          powerPreference: 'high-performance',
+          antialias: true,
+          powerPreference: quality.isTouchDevice ? 'default' : 'high-performance',
           alpha: false,
+          stencil: false,
+          depth: true,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.06,
         }}
@@ -219,8 +221,8 @@ export const CosmosCanvas: React.FC<CosmosCanvasProps> = ({
           count={Math.floor(quality.starCount * 0.45)}
           factor={3.6}
           saturation={0.28}
-          fade
-          speed={0.28}
+          fade={!quality.isTouchDevice}
+          speed={quality.isTouchDevice ? 0 : 0.28}
         />
 
         {/* 1. 太阳系真实物理沙盒 */}
@@ -266,15 +268,18 @@ export const CosmosCanvas: React.FC<CosmosCanvasProps> = ({
           cameraResetSignal={cameraResetSignal}
         />
 
-        <EffectComposer multisampling={0}>
-          <Bloom
-            mipmapBlur={quality.bloomMipmapBlur}
-            luminanceThreshold={sceneScope === 'solar' ? 1.04 : 0.92}
-            luminanceSmoothing={0.25}
-            intensity={sceneScope === 'solar' ? quality.bloomIntensity : quality.bloomIntensity * 1.15}
-            radius={0.68}
-          />
-        </EffectComposer>
+        {/* 桌面端开启电影级 Bloom 泛光；iPad/触屏端直出主帧缓冲（太阳/黑洞/星系已内置原生体积发光 Shader），彻底消除 WebKit 半浮点 FBO 周期性暗闪 */}
+        {quality.enablePostProcessing && (
+          <EffectComposer multisampling={0}>
+            <Bloom
+              mipmapBlur={quality.bloomMipmapBlur}
+              luminanceThreshold={sceneScope === 'solar' ? 1.04 : 0.92}
+              luminanceSmoothing={0.25}
+              intensity={sceneScope === 'solar' ? quality.bloomIntensity : quality.bloomIntensity * 1.15}
+              radius={0.68}
+            />
+          </EffectComposer>
+        )}
       </Canvas>
     </div>
   );

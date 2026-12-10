@@ -3,7 +3,7 @@ import { Ruler } from 'lucide-react';
 
 export const RealScaleBanner: React.FC = () => {
   return (
-    <div className="fixed top-[68px] left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden md:flex">
+    <div className="fixed top-[var(--hud-top)] left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden md:flex">
       <div className="glass-panel rounded-2xl px-4 py-2 border-indigo-400/50 bg-indigo-950/60 flex items-center gap-2.5 max-w-xl">
         <Ruler className="w-4 h-4 text-indigo-300 shrink-0" />
         <p className="text-xs text-indigo-100 leading-snug">

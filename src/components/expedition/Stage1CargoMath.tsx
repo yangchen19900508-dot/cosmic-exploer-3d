@@ -184,7 +184,7 @@ export const Stage1CargoMath: React.FC<Stage1CargoMathProps> = ({ onComplete }) 
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
+    <div className="w-full max-w-6xl mx-auto space-y-4">
       {/* 顶部实时重量天平仪 */}
       <div className="glass-panel rounded-3xl p-4 sm:p-5 border border-sky-400/40">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">

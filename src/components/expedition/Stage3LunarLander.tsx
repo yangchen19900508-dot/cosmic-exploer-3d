@@ -396,7 +396,7 @@ export const Stage3LunarLander: React.FC<Stage3LunarLanderProps> = ({ onComplete
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-3">
+    <div className="w-full max-w-6xl mx-auto space-y-3">
       {/* 实时遥测仪表盘 */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className="glass-panel rounded-2xl p-3 text-center border border-sky-400/35">

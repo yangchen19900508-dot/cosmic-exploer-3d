@@ -42,7 +42,7 @@ export const PreLessonBriefing: React.FC<PreLessonBriefingProps> = ({
   const speakerTitle = speaker === 'laiki' ? '🐶 AI 小狗来奇 · 任务小助教' : '🎙️ 地面总控指挥官 · 前置微课堂';
 
   return (
-    <div className="max-w-3xl mx-auto glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/45 shadow-2xl space-y-5">
+    <div className="w-full max-w-5xl mx-auto glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/45 shadow-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/60 pb-4">
         <div className="flex items-center gap-3">
           <img

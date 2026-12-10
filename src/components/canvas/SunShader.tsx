@@ -185,10 +185,10 @@ const coronaBillboardFragmentShader = /* glsl */ `
     float rays2 = 0.5 + 0.5 * cos(angle * 13.0 - uTime * 0.45);
     float streamers = 0.78 + 0.22 * (rays1 * 0.65 + rays2 * 0.35);
 
-    // 柔和指数级辐射衰减，完全平滑融入深空
-    float innerHalo = exp(-max(0.0, r - 0.28) * 5.2);
-    float outerCorona = exp(-r * 2.45) * 0.52 * streamers;
-    float edgeFade = smoothstep(1.0, 0.68, r);
+    // 柔和指数级辐射衰减，完全平滑融入深空且不过度遮挡内侧水星与金星
+    float innerHalo = exp(-max(0.0, r - 0.30) * 6.0);
+    float outerCorona = exp(-r * 3.0) * 0.48 * streamers;
+    float edgeFade = smoothstep(1.0, 0.62, r);
 
     float hot = clamp((uMassFactor - 1.0) * 0.52, 0.0, 1.0);
     float cool = clamp((1.0 - uMassFactor) * 0.9, 0.0, 1.0);
@@ -197,10 +197,10 @@ const coronaBillboardFragmentShader = /* glsl */ `
     vec3 outerCol = mix(vec3(1.0, 0.34, 0.04), vec3(0.32, 0.68, 1.0), hot);
     outerCol = mix(outerCol, vec3(0.85, 0.2, 0.02), cool);
 
-    vec3 col = mix(outerCol, innerCol, smoothstep(0.65, 0.25, r));
-    float alpha = (innerHalo * 0.72 + outerCorona * 0.65) * edgeFade;
+    vec3 col = mix(outerCol, innerCol, smoothstep(0.62, 0.28, r));
+    float alpha = (innerHalo * 0.62 + outerCorona * 0.58) * edgeFade;
 
-    gl_FragColor = vec4(col * 1.45, alpha);
+    gl_FragColor = vec4(col * 1.35, alpha);
   }
 `;
 
@@ -377,7 +377,7 @@ export const SunShader: React.FC<SunShaderProps> = ({
 
       {/* 体积日冕与流光射线（Billboard 无硬边渐变） */}
       <mesh ref={coronaRef} scale={0.78 + 0.22 * Math.pow(solarMassMultiplier, 0.42)}>
-        <planeGeometry args={[radius * 6.8, radius * 6.8]} />
+        <planeGeometry args={[radius * 5.6, radius * 5.6]} />
         <shaderMaterial
           vertexShader={coronaBillboardVertexShader}
           fragmentShader={coronaBillboardFragmentShader}

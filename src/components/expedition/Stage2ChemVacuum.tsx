@@ -129,7 +129,7 @@ export const Stage2ChemVacuum: React.FC<Stage2ChemVacuumProps> = ({ onComplete }
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
+    <div className="w-full max-w-6xl mx-auto space-y-4">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* 实验 A：分子积木燃料调配台 */}
         <div className="glass-panel rounded-3xl p-5 border border-sky-400/40 space-y-4">
