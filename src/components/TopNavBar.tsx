@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, Compass, Sun, Sparkles, Trophy, Focus, Rocket } from 'lucide-react';
+import { Volume2, VolumeX, Compass, Sun, Sparkles, Trophy, Focus } from 'lucide-react';
 import { GameMode } from '../types/cosmos';
 
 interface TopNavBarProps {
@@ -25,11 +25,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 }) => {
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-30 flex items-center justify-between gap-2 pointer-events-none px-3 pb-2 transition-colors ${
-        mode === 'expedition'
-          ? 'bg-gradient-to-b from-[#030712] via-[#030712]/95 to-transparent'
-          : ''
-      }`}
+      className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between gap-2 pointer-events-none px-3 pb-2 transition-colors"
       style={{
         paddingTop: 'calc(max(12px, env(safe-area-inset-top, 0px)) + 4px)',
         paddingLeft: 'max(12px, env(safe-area-inset-left, 0px))',
@@ -49,20 +45,6 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
       {/* 中间三大模式无缝切换栏 */}
       <nav className="pointer-events-auto glass-panel rounded-2xl p-1 flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onModeChange('expedition')}
-          className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            mode === 'expedition'
-              ? 'bg-gradient-to-r from-amber-500/40 to-rose-500/40 text-white border border-amber-300/80 shadow-inner shadow-amber-400/25'
-              : 'text-amber-200/90 hover:text-white hover:bg-amber-500/15 border border-amber-400/30'
-          }`}
-        >
-          <Rocket className="w-4 h-4 text-amber-300 shrink-0" />
-          <span className="hidden md:inline">登月远征·第1集</span>
-          <span className="md:hidden">登月剧</span>
-        </button>
-
         <button
           type="button"
           onClick={() => onModeChange('solar')}
@@ -110,21 +92,19 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
       {/* 右侧操作按钮：全景视角重置 + 全局静音开关 */}
       <div className="pointer-events-auto flex items-center gap-2">
-        {mode !== 'expedition' && (
-          <button
-            type="button"
-            onClick={onResetCamera}
-            className={`glass-panel rounded-2xl h-11 px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer active:scale-95 ${
-              hasSelection
-                ? 'text-sky-200 border-sky-400/50 hover:bg-sky-500/20'
-                : 'text-slate-200 hover:text-white hover:bg-white/10'
-            }`}
-            title="回到当前尺度全景视角"
-          >
-            <Focus className="w-4 h-4 text-sky-400" />
-            <span className="hidden sm:inline">全景视角</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onResetCamera}
+          className={`glass-panel rounded-2xl h-11 px-3 flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer active:scale-95 ${
+            hasSelection
+              ? 'text-sky-200 border-sky-400/50 hover:bg-sky-500/20'
+              : 'text-slate-200 hover:text-white hover:bg-white/10'
+          }`}
+          title="回到当前尺度全景视角"
+        >
+          <Focus className="w-4 h-4 text-sky-400" />
+          <span className="hidden sm:inline">全景视角</span>
+        </button>
 
         <button
           type="button"
