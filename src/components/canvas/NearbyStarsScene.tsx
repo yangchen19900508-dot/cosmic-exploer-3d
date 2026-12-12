@@ -143,7 +143,7 @@ const ProximaTripleSystem: React.FC<{
       </mesh>
 
       {showLabel && (
-        <Html position={[0, 5.2, 0]} center distanceFactor={55}>
+        <Html position={[0, 5.2, 0]} center>
           <button
             type="button"
             onClick={(e) => {
@@ -256,7 +256,7 @@ const TrappistSystem: React.FC<{
       ))}
 
       {showLabel && (
-        <Html position={[0, 4.8, 0]} center distanceFactor={55}>
+        <Html position={[0, 4.8, 0]} center>
           <button
             type="button"
             onClick={(e) => {
@@ -330,7 +330,7 @@ const BetelgeuseGiant: React.FC<{
           <meshBasicMaterial color="#fef08a" toneMapped={false} />
         </mesh>
         {showLabel && (
-          <Html position={[0, -0.8, 0]} center distanceFactor={45}>
+          <Html position={[0, -0.8, 0]} center>
             <div className="px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/70 text-[10px] font-bold text-amber-200 whitespace-nowrap">
               ← 对比：我们的太阳（放大10倍才看得见！）
             </div>
@@ -339,7 +339,7 @@ const BetelgeuseGiant: React.FC<{
       </group>
 
       {showLabel && (
-        <Html position={[0, 8.6, 0]} center distanceFactor={60}>
+        <Html position={[0, 8.6, 0]} center>
           <button
             type="button"
             onClick={(e) => {

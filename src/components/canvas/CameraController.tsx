@@ -12,7 +12,8 @@ export type SceneScope =
   | 'galaxy-nearby'
   | 'galaxy-interior'
   | 'galaxy-group'
-  | 'galaxy-web';
+  | 'galaxy-web'
+  | 'defense';
 
 interface CameraControllerProps {
   sceneScope: SceneScope;
@@ -43,6 +44,10 @@ const SCOPE_DEFAULTS: Record<SceneScope, { pos: THREE.Vector3; target: THREE.Vec
   'galaxy-web': {
     pos: new THREE.Vector3(0, 36, 98),
     target: new THREE.Vector3(0, 0, 0),
+  },
+  defense: {
+    pos: new THREE.Vector3(1.5, 2.2, 18.5),
+    target: new THREE.Vector3(1.2, 0.5, 0),
   },
 };
 
@@ -175,7 +180,7 @@ export const CameraController: React.FC<CameraControllerProps> = ({
     controls.update();
   });
 
-  const disableRotate = sceneScope === 'solar' && slingshotMode;
+  const disableRotate = (sceneScope === 'solar' && slingshotMode) || sceneScope === 'defense';
 
   return (
     <OrbitControls

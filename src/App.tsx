@@ -5,7 +5,6 @@ import {
   CelestialBodyId,
   CosmicToast,
   DeepSpaceBodyId,
-  DefensePlanet,
   EncyclopediaBodyData,
   GalaxyState,
   GalaxySubView,
@@ -22,6 +21,7 @@ import { ACHIEVEMENT_BADGES, ASTRONAUT_MISSIONS } from './data/missionsData';
 import { audioEngine } from './utils/audioEngine';
 import { speechEngine } from './utils/speechEngine';
 import { CosmosCanvas } from './components/canvas/CosmosCanvas';
+import { DefenseBattleSignal } from './components/canvas/DefenseBattleScene3D';
 import { SceneScope } from './components/canvas/CameraController';
 import { StartOverlay } from './components/StartOverlay';
 import { TopNavBar } from './components/TopNavBar';
@@ -210,9 +210,18 @@ export const App: React.FC = () => {
   const launchIdRef = useRef(1);
   const laikiIdRef = useRef(1);
   const laikiTipIdxRef = useRef(0);
+  const defenseBattleSignalRef = useRef<DefenseBattleSignal>({
+    planet: 'earth',
+    isPlaying: false,
+    meteorProgress: 0,
+    shieldRatio: 1,
+    effectType: 'none',
+    effectSeq: 0,
+  });
 
   const sceneScope: SceneScope = useMemo(() => {
-    if (mode === 'solar' || mode === 'defense') return 'solar';
+    if (mode === 'solar') return 'solar';
+    if (mode === 'defense') return 'defense';
     if (mode === 'galaxy') return subViewToScope(galaxyState.subView);
     return missionScopeOverride;
   }, [mode, galaxyState.subView, missionScopeOverride]);
@@ -424,11 +433,11 @@ export const App: React.FC = () => {
 
     if (nextMode === 'defense') {
       setMode('defense');
-      setSelectedBodyId('earth');
+      setSelectedBodyId(null);
       pushLaiki(
         'excited',
-        '轨道防卫雷达上线！',
-        '汪呜！英语单词快选行星防御战准备就绪！选好词库和题型就能开炮，点右上角还能随时添加或删除佳音单词哦！',
+        '三联轨道炮台已上线！',
+        '汪呜！看地球旁边的三座轨道激光炮！快选英语单词迎击燃烧大陨石，点右上角还能随时增删佳音单词！',
       );
       return;
     }
@@ -753,10 +762,6 @@ export const App: React.FC = () => {
     }));
   }, []);
 
-  const handleSelectDefensePlanet = useCallback((p: DefensePlanet) => {
-    setSelectedBodyId(p);
-  }, []);
-
   const selectedBody: EncyclopediaBodyData | null = useMemo(() => {
     if (!selectedBodyId || mode === 'defense') return null;
     if (selectedBodyId in SOLAR_BODY_MAP) {
@@ -772,11 +777,12 @@ export const App: React.FC = () => {
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-space-950 select-none">
-      {/* 3D 宇宙主画布（全程 60fps 实时渲染，英语防御模式下直接作为真实 3D 护星背景！） */}
+      {/* 3D 宇宙主画布（全程 60fps 实时渲染，英语防御模式下直接切换至 3D 地球/火星护盾与陨石拦截战场！） */}
       <CosmosCanvas
         sceneScope={sceneScope}
         physics={physics}
         galaxyState={galaxyState}
+        defenseBattleSignalRef={defenseBattleSignalRef}
         selectedBodyId={selectedBodyId}
         onSelectBody={handleSelectBody}
         onClearSelection={handleClearSelection}
@@ -848,7 +854,7 @@ export const App: React.FC = () => {
         <MissionCenterPanel
           progress={progress}
           activeMissionIndex={activeMissionIndex}
-          currentSceneScope={sceneScope}
+          currentSceneScope={sceneScope === 'defense' ? 'solar' : sceneScope}
           lastRewardBanner={lastRewardBanner}
           onSelectMissionIndex={handleSelectMissionIndex}
           onAnswerQuiz={handleAnswerQuiz}
@@ -857,15 +863,15 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* 全新：🛡️ 行星防御 · 英语单词快选模式 */}
+      {/* 全新：🛡️ 3D 实景行星防御 · 英语单词快选模式 */}
       {hasStarted && mode === 'defense' && (
         <PlanetaryDefenseMode
           highScore={progress.defenseHighScore || 0}
+          battleSignalRef={defenseBattleSignalRef}
           onFinishRound={handleDefenseFinish}
           onCelebrationBurst={() => setFireworksKey((k) => k + 1)}
           onLaikiSpeak={pushLaiki}
           onOpenVocabManager={() => setVocabModalOpen(true)}
-          onSelectDefensePlanet={handleSelectDefensePlanet}
         />
       )}
 
@@ -914,8 +920,8 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* AI 太空小狗「来奇」领航助手 */}
-      {hasStarted && (
+      {/* AI 太空小狗「来奇」领航助手（防御开火时自动避让底部按钮） */}
+      {hasStarted && mode !== 'defense' && (
         <LaikiCopilotWidget
           message={laikiMsg}
           hasRightPanelOpen={Boolean(selectedBody)}

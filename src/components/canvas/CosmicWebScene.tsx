@@ -255,7 +255,7 @@ export const CosmicWebScene: React.FC<CosmicWebSceneProps> = ({
           <meshBasicMaterial color="#38bdf8" toneMapped={false} />
         </mesh>
         {galaxyState.showLabels && (
-          <Html position={[0, 1.3, 0]} center distanceFactor={65}>
+          <Html position={[0, 1.3, 0]} center>
             <div className="px-2.5 py-0.5 rounded-full bg-sky-500/90 border border-white text-[10px] font-extrabold text-white whitespace-nowrap shadow-lg">
               📍 我们的银河系在这里！
             </div>
@@ -277,7 +277,7 @@ export const CosmicWebScene: React.FC<CosmicWebSceneProps> = ({
 
       {galaxyState.showLabels && (
         <>
-          <Html position={[laniPos[0], laniPos[1] + 8.5, laniPos[2]]} center distanceFactor={72}>
+          <Html position={[laniPos[0], laniPos[1] + 8.5, laniPos[2]]} center>
             <button
               type="button"
               onClick={(e) => {
@@ -293,7 +293,7 @@ export const CosmicWebScene: React.FC<CosmicWebSceneProps> = ({
               🪶 拉尼亚凯亚超星系团（5.2 亿光年）
             </button>
           </Html>
-          <Html position={[webPos[0] + 12, webPos[1] + 18, webPos[2] - 8]} center distanceFactor={82}>
+          <Html position={[webPos[0] + 12, webPos[1] + 18, webPos[2] - 8]} center>
             <button
               type="button"
               onClick={(e) => {

@@ -19,7 +19,11 @@ import {
   DirectionalAtmosphere,
   EarthCloudsMesh,
   EarthSurfaceMesh,
+  GasGiantHDMesh,
+  IceGiantHDMesh,
+  RockyPlanetHDMesh,
   ShadowedPlanetRing,
+  VenusHDMesh,
 } from './PlanetShaders';
 import {
   EarthFeaturesLayer,
@@ -409,25 +413,50 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
               onClick={() => onSelect(data.id)}
               spinRef={spinRef}
             />
+          ) : data.id === 'jupiter' || data.id === 'saturn' ? (
+            /* 木星 & 土星专属高清流体云带着色器（GPU 无限分辨率细密湍流 + 丝绸条纹） */
+            <GasGiantHDMesh
+              radius={data.radius}
+              segments={sphereSegments}
+              map={surfaceMap}
+              isJupiter={data.id === 'jupiter'}
+              isPaused={isPaused}
+              onClick={() => onSelect(data.id)}
+              spinRef={spinRef}
+            />
+          ) : data.id === 'neptune' || data.id === 'uranus' ? (
+            /* 海王星 & 天王星 4K 级无限分辨率程序化流体云带（彻底替换低清糊图） */
+            <IceGiantHDMesh
+              radius={data.radius}
+              segments={sphereSegments}
+              isNeptune={data.id === 'neptune'}
+              isPaused={isPaused}
+              onClick={() => onSelect(data.id)}
+              spinRef={spinRef}
+            />
+          ) : data.id === 'venus' ? (
+            /* 金星高速流动硫酸云 + 云中隐约闪电 */
+            <VenusHDMesh
+              radius={data.radius}
+              segments={sphereSegments}
+              map={surfaceMap}
+              isPaused={isPaused}
+              onClick={() => onSelect(data.id)}
+              spinRef={spinRef}
+            />
           ) : (
-            <mesh
-              ref={spinRef}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(data.id);
-              }}
-            >
-              <sphereGeometry args={[data.radius, sphereSegments, sphereSegments]} />
-              <meshStandardMaterial
-                map={surfaceMap}
-                bumpMap={bumpMap || undefined}
-                bumpScale={data.bumpScale ?? (data.id === 'mars' || data.id === 'moon' || data.id === 'mercury' ? 0.065 : 0.03)}
-                displacementMap={data.id === 'mars' && bumpMap ? bumpMap : undefined}
-                displacementScale={data.id === 'mars' && bumpMap ? 0.055 : 0}
-                roughness={data.id === 'venus' || data.id === 'jupiter' || data.id === 'saturn' ? 0.72 : 0.88}
-                metalness={0.04}
-              />
-            </mesh>
+            /* 火星 / 月球 / 水星 / 冥王星高清凹凸浮雕 + 砂岩微粒着色器 */
+            <RockyPlanetHDMesh
+              radius={data.radius}
+              segments={sphereSegments}
+              map={surfaceMap}
+              bumpMap={bumpMap}
+              isMars={data.id === 'mars'}
+              reliefStrength={data.id === 'mars' ? 1.35 : 1.2}
+              dispScale={data.id === 'mars' ? 0.055 : 0.025}
+              onClick={() => onSelect(data.id)}
+              spinRef={spinRef}
+            />
           )}
 
           {/* 地球动态方向光照云层 + 南北极极光 + 国际空间站 */}
@@ -534,12 +563,11 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
           </mesh>
         )}
 
-        {/* iPad 友好触控标签 */}
-        {showLabel && !swallowed && (
+        {/* iPad 友好恒定尺寸小巧名牌（选中聚焦该星球后自动隐藏，绝不遮挡星体特写！） */}
+        {showLabel && !swallowed && !isSelected && (
           <Html
             position={[0, data.radius + (data.id === 'moon' ? 0.45 : 0.75), 0]}
             center
-            distanceFactor={38}
             zIndexRange={[10, 0]}
           >
             <button
@@ -548,11 +576,7 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
                 e.stopPropagation();
                 onSelect(data.id);
               }}
-              className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-transform border shadow-md cursor-pointer ${
-                isSelected
-                  ? 'bg-sky-500/95 border-sky-200 text-white scale-110 shadow-sky-400/50'
-                  : 'bg-slate-950/90 border-slate-500/50 text-slate-100 hover:border-sky-400/80 hover:text-white'
-              }`}
+              className="px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap border shadow-md cursor-pointer bg-slate-950/80 border-slate-500/50 text-slate-100 hover:border-sky-400/80 hover:text-white transition-colors"
             >
               {data.name}
             </button>

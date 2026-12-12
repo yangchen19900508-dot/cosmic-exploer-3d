@@ -11,6 +11,7 @@ import {
   Flame,
   CheckCircle2,
   XCircle,
+  Crosshair,
 } from 'lucide-react';
 import {
   DefensePlanet,
@@ -22,14 +23,15 @@ import {
 import { vocabStore, VocabStateSnapshot } from '../utils/vocabStore';
 import { speechEngine } from '../utils/speechEngine';
 import { audioEngine } from '../utils/audioEngine';
+import { DefenseBattleSignal } from './canvas/DefenseBattleScene3D';
 
 interface PlanetaryDefenseModeProps {
   highScore: number;
+  battleSignalRef: React.MutableRefObject<DefenseBattleSignal>;
   onFinishRound: (score: number, defeatedCount: number) => void;
   onCelebrationBurst: () => void;
   onLaikiSpeak: (mood: 'excited' | 'wow' | 'tip' | 'cheer', title: string, text: string) => void;
   onOpenVocabManager: () => void;
-  onSelectDefensePlanet: (planet: DefensePlanet) => void;
 }
 
 interface ActiveQuestion {
@@ -67,7 +69,6 @@ function buildPhonicsChallenge(target: VocabWord): {
   for (let i = 0; i < raw.length; i++) {
     if (/[a-zA-Z]/.test(raw[i])) letterIndices.push(i);
   }
-  // 优先挖中间的元音字母，最贴合二年级自然拼读规律
   const vowelIndices = letterIndices.filter(
     (idx) => idx > 0 && idx < raw.length - 1 && /[aeiou]/i.test(raw[idx]),
   );
@@ -97,11 +98,11 @@ function buildPhonicsChallenge(target: VocabWord): {
 
 export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
   highScore,
+  battleSignalRef,
   onFinishRound,
   onCelebrationBurst,
   onLaikiSpeak,
   onOpenVocabManager,
-  onSelectDefensePlanet,
 }) => {
   const [vocabSnap, setVocabSnap] = useState<VocabStateSnapshot>(() => vocabStore.getSnapshot());
   const [phase, setPhase] = useState<'setup' | 'playing' | 'summary'>('setup');
@@ -112,7 +113,7 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
   const [quizMode, setQuizMode] = useState<DefenseQuizMode>('listen_cn_to_en');
   const [speed, setSpeed] = useState<DefenseSpeed>('slow');
 
-  // 战斗状态
+  // 战斗状态（所有 UI 静止固定，绝不抖动！高频陨石飞行只通过 battleSignalRef 驱动 3D 场景）
   const [wave, setWave] = useState(1);
   const [shield, setShield] = useState(MAX_SHIELD);
   const [score, setScore] = useState(0);
@@ -122,8 +123,8 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
   const [missedWords, setMissedWords] = useState<VocabWord[]>([]);
   const [revengeQueue, setRevengeQueue] = useState<VocabWord[]>([]);
   const [question, setQuestion] = useState<ActiveQuestion | null>(null);
-  const [meteorProgress, setMeteorProgress] = useState(0); // 0 远空 -> 100 撞击护盾
-  const [shotEffect, setShotEffect] = useState<'none' | 'laser-hit' | 'shield-hit'>('none');
+  const [remainingSec, setRemainingSec] = useState(SPEED_SECONDS.slow);
+  const [dangerLevel, setDangerLevel] = useState<'safe' | 'warn' | 'critical'>('safe');
   const [lastBanner, setLastBanner] = useState<{
     ok: boolean;
     word: VocabWord;
@@ -132,9 +133,21 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
   const [isResolving, setIsResolving] = useState(false);
 
   const usedIdsRef = useRef<Set<string>>(new Set());
-  const timerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const progressBarFillRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => vocabStore.subscribe(setVocabSnap), []);
+
+  // 同步当前守护星球到 3D 太空战场
+  useEffect(() => {
+    battleSignalRef.current.planet = planet;
+  }, [planet, battleSignalRef]);
+
+  // 退出或返回配置时清空 3D 陨石
+  useEffect(() => {
+    battleSignalRef.current.isPlaying = phase === 'playing';
+    battleSignalRef.current.shieldRatio = shield / MAX_SHIELD;
+  }, [phase, shield, battleSignalRef]);
 
   const pool = useMemo(
     () => vocabStore.getActiveWords(categoryFilter),
@@ -143,15 +156,17 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
   );
 
   const buildNextQuestion = useCallback(
-    (activePool: VocabWord[], pendingRevenge: VocabWord[]): { q: ActiveQuestion; restRevenge: VocabWord[] } => {
+    (
+      activePool: VocabWord[],
+      pendingRevenge: VocabWord[],
+    ): { q: ActiveQuestion; restRevenge: VocabWord[] } => {
       const fullBackup = vocabStore.getActiveWords('all');
       const source = activePool.length >= 4 ? activePool : fullBackup;
 
       let target: VocabWord;
       let isRevenge = false;
-      let restRevenge = [...pendingRevenge];
+      const restRevenge = [...pendingRevenge];
 
-      // 优先从错词“复仇陨石队列”抽题，科学间隔复习！
       if (restRevenge.length > 0 && Math.random() < 0.65) {
         target = restRevenge.shift()!;
         isRevenge = true;
@@ -199,48 +214,26 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
       setRevengeQueue(restRevenge);
       setWave(nextWave);
       setQuestion(q);
-      setMeteorProgress(0);
-      setShotEffect('none');
+      setRemainingSec(SPEED_SECONDS[speed]);
+      setDangerLevel('safe');
       setIsResolving(false);
 
-      // 陨石锁定时自动播放纯正美式真人发音
+      battleSignalRef.current.meteorProgress = 0;
+      battleSignalRef.current.effectType = 'none';
+      if (progressBarFillRef.current) {
+        progressBarFillRef.current.style.width = '0%';
+      }
+
       window.setTimeout(() => {
         speechEngine.speakEnglish(q.target.word, q.target.audioFile);
-      }, 160);
+      }, 150);
     },
-    [buildNextQuestion, pool],
+    [buildNextQuestion, pool, speed, battleSignalRef],
   );
-
-  // 陨石逼近倒计时推进
-  useEffect(() => {
-    if (phase !== 'playing' || !question || isResolving) return;
-    const durationMs = SPEED_SECONDS[speed] * 1000;
-    const startAt = performance.now();
-
-    const tick = () => {
-      const elapsed = performance.now() - startAt;
-      const pct = Math.min(100, (elapsed / durationMs) * 100);
-      setMeteorProgress(pct);
-
-      if (pct >= 100) {
-        // 陨石撞击行星护盾！
-        handleMiss(question.target, '⏰ 陨石撞上护盾啦！记住这个词，下波再来复仇！');
-        return;
-      }
-      timerRef.current = window.requestAnimationFrame(tick);
-    };
-
-    timerRef.current = window.requestAnimationFrame(tick);
-    return () => {
-      if (timerRef.current !== null) {
-        window.cancelAnimationFrame(timerRef.current);
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, question, isResolving, speed]);
 
   const finishGame = useCallback(
     (finalScore: number, finalDefeated: number) => {
+      battleSignalRef.current.isPlaying = false;
       setPhase('summary');
       onFinishRound(finalScore, finalDefeated);
       if (finalDefeated >= 7) {
@@ -249,60 +242,126 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
         onLaikiSpeak(
           'cheer',
           '来奇为你欢呼！',
-          `汪呜！太神准啦！你用英语激光拦截了 ${finalDefeated} 颗小行星，拿到 ${finalScore} 分，成功守住了${planet === 'earth' ? '蓝色地球' : '火星前哨'}！`,
+          `汪呜！太神准啦！三座轨道激光炮击碎了 ${finalDefeated} 颗来袭小行星，拿到 ${finalScore} 分，成功保卫了${planet === 'earth' ? '蓝色地球' : '火星前哨'}！`,
         );
       }
     },
-    [onFinishRound, onCelebrationBurst, onLaikiSpeak, planet],
+    [onFinishRound, onCelebrationBurst, onLaikiSpeak, planet, battleSignalRef],
   );
 
-  const handleMiss = (target: VocabWord, reason: string) => {
-    if (isResolving) return;
-    setIsResolving(true);
-    audioEngine.playImpactExplosion(0.75);
-    setShotEffect('shield-hit');
-    setCombo(0);
-    setLastBanner({
-      ok: false,
-      word: target,
-      text: `${reason} 正确答案：${target.word}（${target.meaning}）`,
-    });
+  const trigger3DEffect = useCallback(
+    (type: 'laser-hit' | 'shield-hit') => {
+      battleSignalRef.current.effectType = type;
+      battleSignalRef.current.effectSeq += 1;
+    },
+    [battleSignalRef],
+  );
 
-    // 读一遍正确发音加深印象，并放入“复仇陨石队列”
-    speechEngine.speakEnglish(target.word, target.audioFile);
+  const handleMiss = useCallback(
+    (target: VocabWord, reason: string) => {
+      if (isResolving) return;
+      setIsResolving(true);
+      audioEngine.playImpactExplosion(0.9);
+      // 驱动 3D 场景：燃烧陨石狠狠撞击地球/火星能量护盾，爆出红橙冲击波！
+      battleSignalRef.current.meteorProgress = 1;
+      trigger3DEffect('shield-hit');
+      setCombo(0);
+      setLastBanner({
+        ok: false,
+        word: target,
+        text: `${reason} 正确单词：${target.word}（${target.meaning}）`,
+      });
 
-    setMissedWords((prev) =>
-      prev.some((w) => w.id === target.id) ? prev : [...prev, target],
-    );
-    const nextRevenge = [...revengeQueue, target];
-    setRevengeQueue(nextRevenge);
+      speechEngine.speakEnglish(target.word, target.audioFile);
 
-    const nextShield = Math.max(0, shield - 1);
-    setShield(nextShield);
+      setMissedWords((prev) =>
+        prev.some((w) => w.id === target.id) ? prev : [...prev, target],
+      );
+      const nextRevenge = [...revengeQueue, target];
+      setRevengeQueue(nextRevenge);
 
-    window.setTimeout(() => {
-      if (nextShield <= 0 || wave >= TOTAL_WAVES) {
-        finishGame(score, defeated);
-      } else {
-        launchWave(wave + 1, nextRevenge);
+      const nextShield = Math.max(0, shield - 1);
+      setShield(nextShield);
+      battleSignalRef.current.shieldRatio = nextShield / MAX_SHIELD;
+
+      window.setTimeout(() => {
+        if (nextShield <= 0 || wave >= TOTAL_WAVES) {
+          finishGame(score, defeated);
+        } else {
+          launchWave(wave + 1, nextRevenge);
+        }
+      }, 1750);
+    },
+    [
+      isResolving,
+      trigger3DEffect,
+      revengeQueue,
+      shield,
+      wave,
+      score,
+      defeated,
+      finishGame,
+      launchWave,
+      battleSignalRef,
+    ],
+  );
+
+  // 高帧率 3D 陨石飞行推进（直接写 ref + 进度条 DOM，React 只在秒数变化时更新，彻底零抖动！）
+  useEffect(() => {
+    if (phase !== 'playing' || !question || isResolving) return;
+    const totalSec = SPEED_SECONDS[speed];
+    const durationMs = totalSec * 1000;
+    const startAt = performance.now();
+    let lastShownSec = totalSec;
+
+    const tick = () => {
+      const elapsed = performance.now() - startAt;
+      const ratio = Math.min(1, elapsed / durationMs);
+      battleSignalRef.current.meteorProgress = ratio;
+
+      if (progressBarFillRef.current) {
+        progressBarFillRef.current.style.width = `${(ratio * 100).toFixed(1)}%`;
       }
-    }, 1850);
-  };
+
+      const secLeft = Math.max(0, Math.ceil((1 - ratio) * totalSec));
+      if (secLeft !== lastShownSec) {
+        lastShownSec = secLeft;
+        setRemainingSec(secLeft);
+        if (ratio > 0.72) setDangerLevel('critical');
+        else if (ratio > 0.45) setDangerLevel('warn');
+      }
+
+      if (ratio >= 1) {
+        handleMiss(question.target, '💥 陨石撞上了行星护盾！');
+        return;
+      }
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+
+    rafRef.current = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, [phase, question, isResolving, speed, battleSignalRef, handleMiss]);
 
   const handlePickOption = (opt: { id: string; label: string; isCorrect: boolean }) => {
     if (!question || isResolving) return;
-    if (timerRef.current !== null) {
-      window.cancelAnimationFrame(timerRef.current);
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
     }
 
     if (opt.isCorrect) {
       setIsResolving(true);
       audioEngine.playWarp();
-      setShotEffect('laser-hit');
+      // 驱动 3D 场景：三座轨道防卫卫星同步射出 3 道耀眼激光，在太空当场炸碎陨石！
+      trigger3DEffect('laser-hit');
 
       const nextCombo = combo + 1;
-      const bonus = Math.round((100 - meteorProgress) * 0.6) + nextCombo * 25;
-      const nextScore = score + 100 + bonus;
+      const speedBonus = Math.round((1 - battleSignalRef.current.meteorProgress) * 60);
+      const pts = 100 + speedBonus + nextCombo * 25;
+      const nextScore = score + pts;
       const nextDefeated = defeated + 1;
 
       setCombo(nextCombo);
@@ -314,14 +373,14 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
       setLastBanner({
         ok: true,
         word: question.target,
-        text: `⚡ 精准命中！+${100 + bonus} 分 · ${question.target.word} = ${question.target.meaning}`,
+        text: `⚡ 三联轨道激光命中炸碎陨石！+${pts} 分 · ${question.target.word} = ${question.target.meaning}`,
       });
 
       if (nextCombo === 3 || nextCombo === 6) {
         onLaikiSpeak(
           'excited',
-          `🔥 ${nextCombo} 连击超级护盾！`,
-          `汪呜！${question.target.word}（${question.target.meaning}）秒答拦截！你的英语雷达反应比光速还快！`,
+          `🔥 ${nextCombo} 连击超级拦截！`,
+          `汪呜！${question.target.word}（${question.target.meaning}）一炮粉碎！轨道激光炮火力全开！`,
         );
       }
 
@@ -331,18 +390,15 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
         } else {
           launchWave(wave + 1, revengeQueue);
         }
-      }, 1150);
+      }, 1300);
     } else {
-      handleMiss(question.target, '💥 激光打偏啦！');
+      handleMiss(question.target, '⚠️ 激光偏离目标，陨石砸中护盾！');
     }
   };
 
   const handleStartGame = () => {
-    if (pool.length < 4 && vocabStore.getActiveWords('all').length < 4) {
-      return;
-    }
+    if (pool.length < 4 && vocabStore.getActiveWords('all').length < 4) return;
     audioEngine.playWarp();
-    onSelectDefensePlanet(planet);
     usedIdsRef.current.clear();
     setShield(MAX_SHIELD);
     setScore(0);
@@ -352,17 +408,20 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
     setMissedWords([]);
     setRevengeQueue([]);
     setLastBanner(null);
+    battleSignalRef.current.planet = planet;
+    battleSignalRef.current.shieldRatio = 1;
+    battleSignalRef.current.isPlaying = true;
     setPhase('playing');
     onLaikiSpeak(
       'tip',
-      '行星防御战开启！',
-      `雷达锁定！小行星正朝${planet === 'earth' ? '地球' : '火星'}飞来，听清美式英语发音、快选正确单词启动轨道激光炮！`,
+      '轨道防卫炮台已上线！',
+      `快看屏幕右侧，燃烧的大陨石正冲向${planet === 'earth' ? '地球' : '火星'}！选对英文单词就能齐射三道激光炮把它轰成星尘！`,
     );
     launchWave(1, []);
   };
 
   return (
-    <div className="fixed inset-0 z-25 pointer-events-none flex flex-col justify-between pt-[calc(var(--hud-top)+4px)] pb-5 px-3 sm:px-6">
+    <div className="fixed inset-0 z-25 pointer-events-none flex flex-col justify-between pt-[calc(var(--hud-top)+4px)] pb-4 px-3 sm:px-6">
       {/* ==================== 1. 开战前配置卡 ==================== */}
       {phase === 'setup' && (
         <div className="pointer-events-auto my-auto mx-auto w-full max-w-2xl glass-panel rounded-3xl p-5 sm:p-7 border-2 border-emerald-400/55 shadow-2xl space-y-5">
@@ -373,10 +432,10 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
               </div>
               <div>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-                  🛡️ 行星防御战 · 英语单词快选
+                  🛡️ 3D 行星防御战 · 英语单词快选
                 </h2>
                 <p className="text-xs sm:text-sm text-sky-200">
-                  听美式真人发音，快选正确单词发射轨道离子炮轰碎来袭陨石！
+                  看 3D 燃烧陨石呼啸来袭，快选正确英语单词启动三座轨道激光炮迎击拦截！
                 </p>
               </div>
             </div>
@@ -395,7 +454,6 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* 守护星球 */}
             <div className="space-y-1.5">
               <div className="text-xs font-bold text-slate-300">1. 选择守护星球</div>
               <div className="grid grid-cols-2 gap-2">
@@ -411,7 +469,6 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
                     onClick={() => {
                       audioEngine.playClick();
                       setPlanet(p.id);
-                      onSelectDefensePlanet(p.id);
                     }}
                     className={`py-2.5 px-3 rounded-xl text-sm font-bold border cursor-pointer transition-all ${
                       planet === p.id
@@ -425,7 +482,6 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
               </div>
             </div>
 
-            {/* 词库范围 */}
             <div className="space-y-1.5">
               <div className="text-xs font-bold text-slate-300">
                 2. 选择出题词库（当前匹配 {pool.length} 词）
@@ -458,7 +514,6 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
               </div>
             </div>
 
-            {/* 答题模式 */}
             <div className="space-y-1.5 sm:col-span-2">
               <div className="text-xs font-bold text-slate-300">3. 选择英语闯关题型</div>
               <div className="grid grid-cols-3 gap-2">
@@ -489,7 +544,6 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
               </div>
             </div>
 
-            {/* 陨石速度 */}
             <div className="space-y-1.5 sm:col-span-2">
               <div className="text-xs font-bold text-slate-300">4. 陨石飞行速度</div>
               <div className="grid grid-cols-3 gap-2">
@@ -532,145 +586,148 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
               className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-sky-500 to-indigo-500 hover:from-emerald-400 hover:to-indigo-400 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-xl shadow-sky-500/35 cursor-pointer active:scale-95"
             >
               <Play className="w-5 h-5 fill-current" />
-              <span>启动轨道防卫炮 · 开战！</span>
+              <span>启动三联轨道激光炮 · 开战！</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* ==================== 2. 实时 3D 护星作战 HUD ==================== */}
+      {/* ==================== 2. 100% 稳固零抖动作战控制台（中间全留给 3D 陨石与地球战场！） ==================== */}
       {phase === 'playing' && question && (
         <>
-          {/* 顶部战况条 */}
-          <div className="pointer-events-auto mx-auto w-full max-w-4xl glass-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-emerald-400/45">
-            <div className="flex items-center gap-3">
-              <span className="text-xs sm:text-sm font-extrabold text-white">
-                波次 {wave}/{TOTAL_WAVES}
-              </span>
-              <div className="flex items-center gap-1">
-                {Array.from({ length: MAX_SHIELD }).map((_, idx) => (
-                  <Shield
-                    key={idx}
-                    className={`w-4 h-4 transition-all ${
-                      idx < shield ? 'text-emerald-400 fill-emerald-400/30' : 'text-slate-600'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              {combo >= 2 && (
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/30 border border-amber-400 text-amber-200 text-xs font-extrabold flex items-center gap-1 animate-bounce">
-                  <Flame className="w-3.5 h-3.5" />
-                  Combo x{combo}
+          {/* 顶部稳固考题与战况面板（固定不动，绝对零抖动！） */}
+          <div className="pointer-events-auto mx-auto w-full max-w-4xl space-y-2">
+            <div className="glass-panel rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-emerald-400/45">
+              <div className="flex items-center gap-3">
+                <span className="text-xs sm:text-sm font-extrabold text-white">
+                  ☄️ 第 {wave}/{TOTAL_WAVES} 波陨石
                 </span>
-              )}
-              <span className="text-sm font-mono font-extrabold text-sky-300">{score} 分</span>
-              <button
-                type="button"
-                onClick={() => {
-                  audioEngine.playClick();
-                  setPhase('setup');
-                }}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer"
-              >
-                返回配置
-              </button>
-            </div>
-          </div>
-
-          {/* 中央来袭陨石动态轨道雷达区（透出背后的真实 3D 地球/火星！） */}
-          <div className="relative flex-1 flex items-center justify-center my-2">
-            {/* 轨道激光束特效 */}
-            {shotEffect === 'laser-hit' && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-2 h-64 bg-gradient-to-t from-cyan-400 via-white to-amber-300 rounded-full blur-[1px] shadow-[0_0_40px_#38bdf8] animate-ping" />
-              </div>
-            )}
-
-            {/* 护盾受击红光 */}
-            {shotEffect === 'shield-hit' && (
-              <div className="absolute inset-0 rounded-3xl border-4 border-rose-500/80 bg-rose-500/15 animate-pulse pointer-events-none" />
-            )}
-
-            {/* 逼近中的燃烧陨石目标卡 */}
-            <div
-              className="pointer-events-auto transition-transform duration-100"
-              style={{
-                transform: `translateY(${(meteorProgress - 45) * 1.15}px) scale(${0.86 + meteorProgress * 0.0038})`,
-              }}
-            >
-              <div
-                className={`rounded-3xl px-6 py-4 border-2 shadow-2xl text-center backdrop-blur-md transition-all ${
-                  shotEffect === 'laser-hit'
-                    ? 'bg-emerald-500/40 border-emerald-300 scale-110'
-                    : meteorProgress > 72
-                      ? 'bg-rose-950/90 border-rose-400 shadow-rose-500/40'
-                      : 'bg-slate-950/88 border-amber-400/75 shadow-amber-500/30'
-                }`}
-              >
-                <div className="flex items-center justify-center gap-2 mb-1">
-                  <span className="text-xl">{shotEffect === 'laser-hit' ? '💥' : '☄️'}</span>
-                  {question.isRevenge && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white font-extrabold">
-                      复仇陨石·再战一次！
-                    </span>
-                  )}
-                  <span className="text-xs font-mono text-amber-300 font-bold">
-                    距撞击 {Math.max(0, Math.ceil(((100 - meteorProgress) / 100) * SPEED_SECONDS[speed]))}s
-                  </span>
+                <div className="flex items-center gap-1" title="行星能量护盾">
+                  {Array.from({ length: MAX_SHIELD }).map((_, idx) => (
+                    <Shield
+                      key={idx}
+                      className={`w-4 h-4 ${
+                        idx < shield ? 'text-emerald-400 fill-emerald-400/30' : 'text-slate-600'
+                      }`}
+                    />
+                  ))}
                 </div>
+              </div>
 
-                {/* 题目展示 */}
-                {quizMode === 'listen_cn_to_en' && (
-                  <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-wide">
-                    {question.target.emoji} {question.target.meaning}
-                  </div>
+              <div className="flex items-center gap-3">
+                {combo >= 2 && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/30 border border-amber-400 text-amber-200 text-xs font-extrabold flex items-center gap-1">
+                    <Flame className="w-3.5 h-3.5" />
+                    Combo x{combo}
+                  </span>
                 )}
-                {quizMode === 'en_to_cn' && (
-                  <div className="text-3xl sm:text-4xl font-extrabold text-amber-200 tracking-wide">
-                    {question.target.word}
-                  </div>
-                )}
-                {quizMode === 'phonics_fill' && (
-                  <div className="space-y-1">
-                    <div className="text-3xl sm:text-4xl font-mono font-extrabold text-sky-200 tracking-widest">
-                      {question.phonicsMasked}
-                    </div>
-                    <div className="text-sm font-bold text-amber-200">
-                      {question.target.emoji} {question.target.meaning}
-                    </div>
-                  </div>
-                )}
-
+                <span className="text-sm font-mono font-extrabold text-sky-300">{score} 分</span>
                 <button
                   type="button"
-                  onClick={() => speechEngine.speakEnglish(question.target.word, question.target.audioFile)}
-                  className="mt-2.5 px-4 py-1.5 rounded-full bg-sky-500/30 hover:bg-sky-500/50 border border-sky-300/70 text-sky-100 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  onClick={() => {
+                    audioEngine.playClick();
+                    setPhase('setup');
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer"
                 >
-                  <Volume2 className="w-4 h-4" />
-                  <span>再听一遍美式发音</span>
+                  暂停配置
                 </button>
+              </div>
+            </div>
 
-                {/* 陨石逼近进度条 */}
-                <div className="mt-3 w-56 sm:w-64 h-2 rounded-full bg-slate-800 overflow-hidden mx-auto">
-                  <div
-                    className={`h-full transition-all ${
-                      meteorProgress > 72 ? 'bg-rose-500' : 'bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-400'
-                    }`}
-                    style={{ width: `${meteorProgress}%` }}
-                  />
+            {/* 静止清晰的激光锁定考题横幅 */}
+            <div
+              className={`glass-panel rounded-2xl px-4 sm:px-6 py-3 border-2 shadow-xl transition-colors ${
+                dangerLevel === 'critical'
+                  ? 'bg-rose-950/85 border-rose-400/85'
+                  : 'bg-slate-950/85 border-sky-400/60'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center shrink-0">
+                    <Crosshair className="w-5 h-5 text-amber-300" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 text-[11px] font-bold text-sky-300">
+                      <span>🎯 轨道激光目标锁定</span>
+                      {question.isRevenge && (
+                        <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">
+                          复仇陨石·再攻一次
+                        </span>
+                      )}
+                    </div>
+
+                    {quizMode === 'listen_cn_to_en' && (
+                      <div className="text-xl sm:text-2xl font-extrabold text-white tracking-wide">
+                        {question.target.emoji} {question.target.meaning}
+                      </div>
+                    )}
+                    {quizMode === 'en_to_cn' && (
+                      <div className="text-2xl sm:text-3xl font-extrabold text-amber-200 tracking-wide">
+                        {question.target.word}
+                      </div>
+                    )}
+                    {quizMode === 'phonics_fill' && (
+                      <div className="flex items-baseline gap-3">
+                        <span className="text-2xl sm:text-3xl font-mono font-extrabold text-sky-200 tracking-widest">
+                          {question.phonicsMasked}
+                        </span>
+                        <span className="text-sm sm:text-base font-bold text-amber-200">
+                          ({question.target.emoji} {question.target.meaning})
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => speechEngine.speakEnglish(question.target.word, question.target.audioFile)}
+                    className="px-3.5 py-2 rounded-xl bg-sky-500/30 hover:bg-sky-500/50 border border-sky-300/75 text-sky-100 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                    <span>再听发音</span>
+                  </button>
+
+                  <div
+                    className={`px-3 py-1.5 rounded-xl font-mono text-sm font-extrabold border ${
+                      dangerLevel === 'critical'
+                        ? 'bg-rose-500/35 border-rose-300 text-rose-100'
+                        : 'bg-slate-900/80 border-slate-700 text-amber-300'
+                    }`}
+                  >
+                    撞击倒计时 {remainingSec}s
+                  </div>
+                </div>
+              </div>
+
+              {/* 顺滑不抖动的陨石逼近雷达进度条 */}
+              <div className="mt-2.5 w-full h-2 rounded-full bg-slate-800/90 overflow-hidden">
+                <div
+                  ref={progressBarFillRef}
+                  className={`h-full ${
+                    dangerLevel === 'critical'
+                      ? 'bg-rose-500'
+                      : dangerLevel === 'warn'
+                        ? 'bg-amber-400'
+                        : 'bg-gradient-to-r from-emerald-400 to-sky-400'
+                  }`}
+                  style={{ width: '0%' }}
+                />
               </div>
             </div>
           </div>
 
-          {/* 底部 4 个超大触控能量发射按钮 + 实时例句反馈 */}
-          <div className="pointer-events-auto mx-auto w-full max-w-4xl space-y-2.5">
+          {/* 中间区域：100% 透明留白！让孩子毫无遮挡地直视 3D 地球/火星、燃烧陨石逼近与三联轨道激光炮齐射爆炸！ */}
+          <div className="flex-1 pointer-events-none" />
+
+          {/* 底部稳固 4 个超大触控能量发射按钮 + 命中例句反馈 */}
+          <div className="pointer-events-auto mx-auto w-full max-w-4xl space-y-2">
             {lastBanner && (
               <div
-                className={`rounded-2xl px-4 py-2.5 border text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 ${
+                className={`rounded-2xl px-4 py-2 border text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 ${
                   lastBanner.ok
                     ? 'bg-emerald-950/90 border-emerald-400/70 text-emerald-100'
                     : 'bg-rose-950/90 border-rose-400/70 text-rose-100'
@@ -699,9 +756,9 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
                   type="button"
                   disabled={isResolving}
                   onClick={() => handlePickOption(opt)}
-                  className={`py-4 px-3 rounded-2xl border-2 font-extrabold text-base sm:text-xl flex items-center justify-center gap-1.5 shadow-xl cursor-pointer active:scale-95 transition-all ${
+                  className={`py-4 px-3 rounded-2xl border-2 font-extrabold text-base sm:text-xl flex items-center justify-center gap-1.5 shadow-xl cursor-pointer active:scale-95 transition-colors ${
                     isResolving && opt.isCorrect
-                      ? 'bg-emerald-500/80 border-white text-white scale-[1.03]'
+                      ? 'bg-emerald-500/85 border-white text-white'
                       : 'bg-slate-950/90 hover:bg-sky-500/35 border-sky-400/65 text-white'
                   }`}
                 >
@@ -723,7 +780,11 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
           </div>
 
           <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-            {defeated >= 8 ? '🏆 传奇星际护卫舰长！' : defeated >= 5 ? '🌟 守护成功，表现超棒！' : '🛡️ 护盾修复完成，再来挑战！'}
+            {defeated >= 8
+              ? '🏆 传奇星际护卫舰长！'
+              : defeated >= 5
+                ? '🌟 守护成功，表现超棒！'
+                : '🛡️ 护盾修复完成，再来挑战！'}
           </h3>
 
           <div className="grid grid-cols-3 gap-3">
@@ -743,7 +804,6 @@ export const PlanetaryDefenseMode: React.FC<PlanetaryDefenseModeProps> = ({
             </div>
           </div>
 
-          {/* 错词一键听音复盘 */}
           {missedWords.length > 0 && (
             <div className="text-left rounded-2xl bg-rose-950/40 border border-rose-400/40 p-4 space-y-2">
               <div className="text-xs font-extrabold text-rose-200">

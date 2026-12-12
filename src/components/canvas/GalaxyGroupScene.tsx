@@ -587,7 +587,7 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
         {galaxyState.showLabels && (
-          <Html position={[0, 5.2, 0]} center distanceFactor={62} zIndexRange={[10, 0]}>
+          <Html position={[0, 5.2, 0]} center zIndexRange={[10, 0]}>
             <button
               type="button"
               onClick={(e) => {
@@ -635,7 +635,7 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
         {galaxyState.showLabels && (
-          <Html position={[0, 6.5, 0]} center distanceFactor={64} zIndexRange={[10, 0]}>
+          <Html position={[0, 6.5, 0]} center zIndexRange={[10, 0]}>
             <button
               type="button"
               onClick={(e) => {
@@ -667,7 +667,7 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
         {galaxyState.showLabels && (
-          <Html position={[0, 3.6, 0]} center distanceFactor={58} zIndexRange={[10, 0]}>
+          <Html position={[0, 3.6, 0]} center zIndexRange={[10, 0]}>
             <button
               type="button"
               onClick={(e) => {
@@ -699,7 +699,7 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
         {galaxyState.showLabels && (
-          <Html position={[0, 2.8, 0]} center distanceFactor={58} zIndexRange={[10, 0]}>
+          <Html position={[0, 2.8, 0]} center zIndexRange={[10, 0]}>
             <button
               type="button"
               onClick={(e) => {
@@ -721,7 +721,7 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
       {/* 远处 M87* 相对论喷流黑洞 */}
       <M87JetBlackHole position={[4, 24, -62]} onSelect={() => onSelectBody('m87')} />
       {galaxyState.showLabels && (
-        <Html position={[4, 33, -62]} center distanceFactor={80} zIndexRange={[10, 0]}>
+        <Html position={[4, 33, -62]} center zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={(e) => {
@@ -777,7 +777,7 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
         </mesh>
       </group>
       {galaxyState.showLabels && (
-        <Html position={[-34, 24.5, -42]} center distanceFactor={78} zIndexRange={[10, 0]}>
+        <Html position={[-34, 24.5, -42]} center zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={(e) => {
@@ -825,7 +825,7 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
               depthWrite={false}
             />
           </mesh>
-          <Html position={[0, 4.2, 0]} center distanceFactor={58} zIndexRange={[10, 0]}>
+          <Html position={[0, 4.2, 0]} center zIndexRange={[10, 0]}>
             <div className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-950/90 border border-purple-400 text-purple-200 whitespace-nowrap animate-pulse">
               ⚠️ 流浪黑洞入侵中
             </div>

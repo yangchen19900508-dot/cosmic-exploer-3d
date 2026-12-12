@@ -153,18 +153,18 @@ export const MarsFeaturesLayer: React.FC<{
       {/* 选中火星且开启地标时展示真实地质奇观与火星车着陆点 */}
       {isSelected && showLandmarks && (
         <>
-          <Html position={olympusPos.clone().multiplyScalar(1.12)} center distanceFactor={14}>
-            <div className="px-2 py-0.5 rounded-full bg-orange-950/90 border border-orange-400/80 text-[10px] font-bold text-orange-200 whitespace-nowrap shadow">
+          <Html position={olympusPos.clone().multiplyScalar(1.12)} center>
+            <div className="pointer-events-none px-1.5 py-0.5 rounded-full bg-orange-950/90 border border-orange-400/80 text-[10px] font-bold text-orange-200 whitespace-nowrap shadow">
               🌋 奥林帕斯山 (22km)
             </div>
           </Html>
-          <Html position={vallesPos} center distanceFactor={14}>
-            <div className="px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/75 text-[10px] font-bold text-amber-200 whitespace-nowrap shadow">
+          <Html position={vallesPos} center>
+            <div className="pointer-events-none px-1.5 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/75 text-[10px] font-bold text-amber-200 whitespace-nowrap shadow">
               🏜️ 水手号大峡谷
             </div>
           </Html>
-          <Html position={jezeroPos} center distanceFactor={14}>
-            <div className="px-2 py-0.5 rounded-full bg-sky-950/90 border border-sky-400/80 text-[10px] font-bold text-sky-200 whitespace-nowrap shadow">
+          <Html position={jezeroPos} center>
+            <div className="pointer-events-none px-1.5 py-0.5 rounded-full bg-sky-950/90 border border-sky-400/80 text-[10px] font-bold text-sky-200 whitespace-nowrap shadow">
               🤖 毅力号 · 杰泽罗古湖
             </div>
           </Html>
@@ -301,8 +301,8 @@ export const EarthFeaturesLayer: React.FC<{
           <meshStandardMaterial color="#f59e0b" metalness={0.85} roughness={0.2} emissive="#78350f" emissiveIntensity={0.35} />
         </mesh>
         {isSelected && showLandmarks && (
-          <Html position={[0, 0.16, 0]} center distanceFactor={14}>
-            <div className="px-2 py-0.5 rounded-full bg-sky-950/90 border border-sky-400/80 text-[10px] font-bold text-sky-200 whitespace-nowrap shadow">
+          <Html position={[0, 0.16, 0]} center>
+            <div className="pointer-events-none px-1.5 py-0.5 rounded-full bg-sky-950/90 border border-sky-400/80 text-[10px] font-bold text-sky-200 whitespace-nowrap shadow">
               🛰️ 国际空间站 ISS
             </div>
           </Html>
@@ -386,8 +386,8 @@ export const VenusFeaturesLayer: React.FC<{
         />
       </mesh>
       {isSelected && showLandmarks && radarView && (
-        <Html position={[0, radius * 1.15, 0]} center distanceFactor={14}>
-          <div className="px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-400/80 text-[10px] font-bold text-rose-200 whitespace-nowrap shadow">
+        <Html position={[0, radius * 1.15, 0]} center>
+          <div className="pointer-events-none px-1.5 py-0.5 rounded-full bg-rose-950/90 border border-rose-400/80 text-[10px] font-bold text-rose-200 whitespace-nowrap shadow">
             🌋 雷达透视：马特蒙斯活火山熔岩平原 (465°C)
           </div>
         </Html>
@@ -523,13 +523,13 @@ export const MoonLandmarksLayer: React.FC<{
   if (!isSelected || !showLandmarks) return null;
   return (
     <group>
-      <Html position={apolloPos} center distanceFactor={12}>
-        <div className="px-2 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/80 text-[10px] font-bold text-amber-200 whitespace-nowrap shadow">
+      <Html position={apolloPos} center>
+        <div className="pointer-events-none px-1.5 py-0.5 rounded-full bg-amber-950/90 border border-amber-400/80 text-[10px] font-bold text-amber-200 whitespace-nowrap shadow">
           🚩 阿波罗 11 号 · 静海基地
         </div>
       </Html>
-      <Html position={change4Pos} center distanceFactor={12}>
-        <div className="px-2 py-0.5 rounded-full bg-cyan-950/90 border border-cyan-400/80 text-[10px] font-bold text-cyan-200 whitespace-nowrap shadow">
+      <Html position={change4Pos} center>
+        <div className="pointer-events-none px-1.5 py-0.5 rounded-full bg-cyan-950/90 border border-cyan-400/80 text-[10px] font-bold text-cyan-200 whitespace-nowrap shadow">
           🛰️ 嫦娥四号 · 月背南极盆地
         </div>
       </Html>

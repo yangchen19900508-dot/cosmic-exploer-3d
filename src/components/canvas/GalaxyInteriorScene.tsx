@@ -840,7 +840,7 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
       {/* 核心：人马座 A* 超大质量黑洞 */}
       <SupermassiveBlackHole onSelect={() => onSelectBody('sgr_a')} />
       {galaxyState.showLabels && (
-        <Html position={[0, 6.8, 0]} center distanceFactor={36} zIndexRange={[10, 0]}>
+        <Html position={[0, 6.8, 0]} center zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={(e) => {
@@ -865,7 +865,7 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
         onSelect={() => onSelectBody('pillars')}
       />
       {galaxyState.showLabels && (
-        <Html position={[-26, 14.5, -18]} center distanceFactor={44} zIndexRange={[10, 0]}>
+        <Html position={[-26, 14.5, -18]} center zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={(e) => {
@@ -886,7 +886,7 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
       {/* 脉冲星（宇宙灯塔） */}
       <PulsarLighthouse position={[26, -4, -15]} onSelect={() => onSelectBody('pulsar')} />
       {galaxyState.showLabels && (
-        <Html position={[26, 4.2, -15]} center distanceFactor={44} zIndexRange={[10, 0]}>
+        <Html position={[26, 4.2, -15]} center zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={(e) => {
@@ -911,7 +911,7 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
         onSelect={() => onSelectBody('crab_nebula')}
       />
       {galaxyState.showLabels && (
-        <Html position={[-22, -3.5, 18]} center distanceFactor={44} zIndexRange={[10, 0]}>
+        <Html position={[-22, -3.5, 18]} center zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={(e) => {
@@ -932,7 +932,7 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
       {/* 双星吸血鬼吸积桥 */}
       <VampireBinarySystem position={[24, 10, 16]} onSelect={() => onSelectBody('vampire_binary')} />
       {galaxyState.showLabels && (
-        <Html position={[24, 15.8, 16]} center distanceFactor={44} zIndexRange={[10, 0]}>
+        <Html position={[24, 15.8, 16]} center zIndexRange={[10, 0]}>
           <button
             type="button"
             onClick={(e) => {

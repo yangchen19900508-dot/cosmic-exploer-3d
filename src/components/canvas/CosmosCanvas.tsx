@@ -16,12 +16,14 @@ import { NearbyStarsScene } from './NearbyStarsScene';
 import { GalaxyGroupScene } from './GalaxyGroupScene';
 import { GalaxyInteriorScene } from './GalaxyInteriorScene';
 import { CosmicWebScene } from './CosmicWebScene';
+import { DefenseBattleScene3D, DefenseBattleSignal } from './DefenseBattleScene3D';
 import { CameraController, SceneScope } from './CameraController';
 
 interface CosmosCanvasProps {
   sceneScope: SceneScope;
   physics: PhysicsState;
   galaxyState: GalaxyState;
+  defenseBattleSignalRef: React.MutableRefObject<DefenseBattleSignal>;
   selectedBodyId: AnyCosmicBodyId | null;
   onSelectBody: (id: AnyCosmicBodyId) => void;
   onClearSelection: () => void;
@@ -173,6 +175,7 @@ export const CosmosCanvas: React.FC<CosmosCanvasProps> = ({
   sceneScope,
   physics,
   galaxyState,
+  defenseBattleSignalRef,
   selectedBodyId,
   onSelectBody,
   onClearSelection,
@@ -279,6 +282,11 @@ export const CosmosCanvas: React.FC<CosmosCanvasProps> = ({
             onSelectBody={(id) => onSelectBody(id)}
             bodyPositionsRef={bodyPositionsRef}
           />
+        )}
+
+        {/* 6. 英语单词行星防御战专属 3D 实时太空战场（地球/火星护盾 + 3 座轨道防卫炮台 + 燃烧陨石逼近与激光击碎爆炸） */}
+        {sceneScope === 'defense' && (
+          <DefenseBattleScene3D battleSignalRef={defenseBattleSignalRef} />
         )}
 
         <CameraController
