@@ -162,6 +162,86 @@ class CosmicSpeechEngine {
     this.speakWithWebSpeech(id, myToken, text);
   }
 
+  /**
+   * 播放纯正美式英语单词发音（内置 108 词优先播放预生成 Edge Neural MP3，自定义单词自动走地道 en-US 语音）
+   */
+  public speakEnglish(word: string, audioFile?: string): void {
+    if (audioEngine.getMuted()) return;
+    const clean = word.trim();
+    if (!clean) return;
+
+    this.stop();
+    const myToken = ++this.playToken;
+    const speakId = `en_${clean.toLowerCase()}`;
+    this.notify(speakId);
+
+    if (audioFile && !this.missingAudioCache.has(`en/${audioFile}`)) {
+      const audio = this.getOrCreateAudio();
+      if (audio) {
+        const audioUrl = `./assets/audio/en/${audioFile}?v=en1`;
+        audio.onended = () => {
+          if (this.playToken === myToken && this.speakingId === speakId) {
+            this.notify(null);
+          }
+        };
+        audio.onerror = () => {
+          if (this.playToken !== myToken) return;
+          this.missingAudioCache.add(`en/${audioFile}`);
+          this.speakEnglishWithWebSpeech(speakId, myToken, clean);
+        };
+        audio.volume = 1;
+        audio.src = audioUrl;
+        audio.load();
+        const p = audio.play();
+        if (p !== undefined) {
+          p.catch((err: unknown) => {
+            if (this.playToken !== myToken) return;
+            const errName = err instanceof Error ? err.name : '';
+            if (errName === 'AbortError') return;
+            if (errName !== 'NotAllowedError') {
+              this.missingAudioCache.add(`en/${audioFile}`);
+            }
+            this.speakEnglishWithWebSpeech(speakId, myToken, clean);
+          });
+        }
+        return;
+      }
+    }
+
+    this.speakEnglishWithWebSpeech(speakId, myToken, clean);
+  }
+
+  private speakEnglishWithWebSpeech(id: string, token: number, text: string): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      this.notify(null);
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.88;
+      utterance.pitch = 1.05;
+
+      const voices = window.speechSynthesis.getVoices();
+      const enVoice =
+        voices.find((v) => /en-US|en_US/i.test(v.lang) && /Samantha|Ava|Allison|Google US|Jenny|Ana/i.test(v.name)) ||
+        voices.find((v) => /en-US|en_US/i.test(v.lang)) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+      if (enVoice) utterance.voice = enVoice;
+
+      utterance.onend = () => {
+        if (this.playToken === token && this.speakingId === id) this.notify(null);
+      };
+      utterance.onerror = () => {
+        if (this.playToken === token && this.speakingId === id) this.notify(null);
+      };
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      this.notify(null);
+    }
+  }
+
   private speakWithWebSpeech(id: string, token: number, text: string): void {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       this.notify(null);

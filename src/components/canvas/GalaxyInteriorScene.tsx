@@ -264,20 +264,21 @@ const SupermassiveBlackHole: React.FC<{ onSelect: () => void }> = ({ onSelect })
 
 /**
  * 2. 创生之柱星云（Pillars of Creation）：三根高耸的体积星际尘埃巨柱 + 内部新生幼恒星
+ *    支持【🔭 韦布望远镜红外线透视】：开启后尘埃柱晶莹半透明，内部隐藏的数十颗闪烁原恒星瞬间亮起！
  */
 const PillarsOfCreation: React.FC<{
   position: [number, number, number];
+  infraredMode: boolean;
   onSelect: () => void;
-}> = ({ position, onSelect }) => {
+}> = ({ position, infraredMode, onSelect }) => {
   const { isTouchDevice } = getDeviceQualityProfile();
   const groupRef = useRef<THREE.Group>(null);
 
-  const cloudGeo = useMemo(() => {
-    const count = isTouchDevice ? 1100 : 2200;
+  const { cloudGeo, babyStarsGeo } = useMemo(() => {
+    const count = isTouchDevice ? 1200 : 2400;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
 
-    // 三根经典创生之柱轮廓参数
     const pillars = [
       { x: -3.2, h: 12.5, r: 2.1, lean: 0.18 },
       { x: 0.4, h: 9.8, r: 1.75, lean: 0.12 },
@@ -292,7 +293,7 @@ const PillarsOfCreation: React.FC<{
 
     for (let i = 0; i < count; i++) {
       const p = pillars[i % pillars.length];
-      const t = Math.pow(Math.random(), 0.78); // 0 底座 -> 1 顶端
+      const t = Math.pow(Math.random(), 0.78);
       const y = (t - 0.45) * p.h;
       const rad = p.r * (1.2 - t * 0.48) * Math.sqrt(Math.random());
       const a = Math.random() * Math.PI * 2;
@@ -302,7 +303,6 @@ const PillarsOfCreation: React.FC<{
       positions[i * 3 + 1] = y;
       positions[i * 3 + 2] = Math.sin(a) * rad * 0.9 + (Math.random() - 0.5) * 0.9;
 
-      // 顶端呈现韦布/哈勃经典电离青绿 + 暖金轮廓 + 内部新生亮星
       if (Math.random() < 0.08 && t > 0.55) {
         tmp.copy(cStar).multiplyScalar(2.1);
       } else if (t > 0.72) {
@@ -318,12 +318,41 @@ const PillarsOfCreation: React.FC<{
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return geo;
+
+    // 韦布红外线透视下显现的 90 颗柱内刚诞生原恒星（Protostars）
+    const starCount = 90;
+    const sPos = new Float32Array(starCount * 3);
+    const sCol = new Float32Array(starCount * 3);
+    const cIr1 = new THREE.Color('#ff5533');
+    const cIr2 = new THREE.Color('#fef08a');
+    for (let i = 0; i < starCount; i++) {
+      const p = pillars[i % pillars.length];
+      const t = 0.25 + Math.random() * 0.72;
+      const y = (t - 0.45) * p.h;
+      const rad = p.r * 0.42 * Math.random();
+      const a = Math.random() * Math.PI * 2;
+      const wobble = Math.sin(t * 5.2 + p.x) * 0.42;
+      sPos[i * 3] = p.x + t * p.h * p.lean + Math.cos(a) * rad + wobble;
+      sPos[i * 3 + 1] = y;
+      sPos[i * 3 + 2] = Math.sin(a) * rad;
+      tmp.copy(i % 2 === 0 ? cIr1 : cIr2).multiplyScalar(2.4);
+      sCol[i * 3] = tmp.r;
+      sCol[i * 3 + 1] = tmp.g;
+      sCol[i * 3 + 2] = tmp.b;
+    }
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+    sGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+
+    return { cloudGeo: geo, babyStarsGeo: sGeo };
   }, [isTouchDevice]);
 
   useEffect(() => {
-    return () => cloudGeo.dispose();
-  }, [cloudGeo]);
+    return () => {
+      cloudGeo.dispose();
+      babyStarsGeo.dispose();
+    };
+  }, [cloudGeo, babyStarsGeo]);
 
   useFrame((_, delta) => {
     if (groupRef.current) {
@@ -333,24 +362,22 @@ const PillarsOfCreation: React.FC<{
 
   return (
     <group ref={groupRef} position={position}>
-      {/* 可点击区域 */}
       <mesh
         onClick={(e) => {
           e.stopPropagation();
           onSelect();
         }}
       >
-        <sphereGeometry args={[7.5, 16, 16]} />
+        <sphereGeometry args={[7.8, 16, 16]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
 
-      {/* 内部新生恒星温暖核心光 */}
       <mesh position={[-1.4, 4.2, 0]}>
         <sphereGeometry args={[1.6, 16, 16]} />
         <meshBasicMaterial
-          color="#2dd4bf"
+          color={infraredMode ? '#fb7185' : '#2dd4bf'}
           transparent
-          opacity={0.22}
+          opacity={infraredMode ? 0.32 : 0.22}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
@@ -358,25 +385,283 @@ const PillarsOfCreation: React.FC<{
       <mesh position={[1.4, 2.2, 0.4]}>
         <sphereGeometry args={[1.4, 16, 16]} />
         <meshBasicMaterial
-          color="#fbbf24"
+          color={infraredMode ? '#f97316' : '#fbbf24'}
           transparent
-          opacity={0.18}
+          opacity={infraredMode ? 0.3 : 0.18}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </mesh>
 
+      {/* 尘埃柱粒子（红外透视模式下变晶莹半透明，让内部幼恒星一览无遗！） */}
       <points geometry={cloudGeo}>
         <pointsMaterial
-          size={0.78}
+          size={infraredMode ? 0.56 : 0.8}
           vertexColors
           transparent
-          opacity={0.62}
+          opacity={infraredMode ? 0.2 : 0.64}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
         />
       </points>
+
+      {/* 韦布红外线透视专属：内部隐藏闪烁的 90 颗新生小红星 */}
+      {infraredMode && (
+        <points geometry={babyStarsGeo}>
+          <pointsMaterial
+            size={0.85}
+            vertexColors
+            transparent
+            opacity={0.98}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </points>
+      )}
+    </group>
+  );
+};
+
+/**
+ * 4. 蟹状星云（超新星爆发遗迹）：支持一键引爆超新星炽白冲击波重播！
+ */
+const CrabSupernovaNebula: React.FC<{
+  position: [number, number, number];
+  supernovaTrigger: number;
+  onSelect: () => void;
+}> = ({ position, supernovaTrigger, onSelect }) => {
+  const { isTouchDevice } = getDeviceQualityProfile();
+  const groupRef = useRef<THREE.Group>(null);
+  const shockRef = useRef<THREE.Mesh>(null);
+  const flashRef = useRef<THREE.Mesh>(null);
+  const blastTimeRef = useRef(99);
+  const prevTriggerRef = useRef(supernovaTrigger);
+
+  const nebulaGeo = useMemo(() => {
+    const count = isTouchDevice ? 950 : 1850;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const cCore = new THREE.Color('#38bdf8');
+    const cMid = new THREE.Color('#f43f5e');
+    const cEdge = new THREE.Color('#fb923c');
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < count; i++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * Math.PI * 2;
+      const phi = Math.acos(2 * v - 1);
+      const filament = 0.72 + 0.35 * Math.sin(theta * 5) * Math.cos(phi * 4);
+      const r = (1.2 + Math.pow(Math.random(), 0.55) * 4.4) * filament;
+
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta) * 1.25;
+      positions[i * 3 + 1] = r * Math.cos(phi) * 0.92;
+      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+      if (r < 2.3) {
+        tmp.copy(cCore).multiplyScalar(1.6);
+      } else if (r < 4.2) {
+        tmp.copy(cMid).lerp(cCore, 0.25);
+      } else {
+        tmp.copy(cEdge).lerp(cMid, 0.4);
+      }
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geo;
+  }, [isTouchDevice]);
+
+  useEffect(() => () => nebulaGeo.dispose(), [nebulaGeo]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (supernovaTrigger !== prevTriggerRef.current) {
+      prevTriggerRef.current = supernovaTrigger;
+      blastTimeRef.current = 0;
+    }
+
+    if (groupRef.current) {
+      groupRef.current.rotation.y += dt * 0.14;
+      groupRef.current.rotation.z += dt * 0.05;
+    }
+
+    if (blastTimeRef.current < 4.2) {
+      blastTimeRef.current += dt;
+      const t = blastTimeRef.current / 4.2;
+      if (shockRef.current) {
+        shockRef.current.visible = true;
+        const s = 0.5 + Math.pow(t, 0.65) * 14.5;
+        shockRef.current.scale.setScalar(s);
+        (shockRef.current.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - t) * 0.85);
+      }
+      if (flashRef.current) {
+        flashRef.current.visible = t < 0.45;
+        const fs = 0.6 + (1 - Math.abs(t - 0.15) * 3) * 4.5;
+        flashRef.current.scale.setScalar(Math.max(0.2, fs));
+        (flashRef.current.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - t * 2.4);
+      }
+    } else {
+      if (shockRef.current) shockRef.current.visible = false;
+      if (flashRef.current) flashRef.current.visible = false;
+    }
+  });
+
+  return (
+    <group position={position}>
+      <mesh
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect();
+        }}
+      >
+        <sphereGeometry args={[6.4, 16, 16]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      <group ref={groupRef}>
+        {/* 中心高速旋转小中子星核 */}
+        <mesh>
+          <sphereGeometry args={[0.45, 16, 16]} />
+          <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
+        </mesh>
+        <points geometry={nebulaGeo}>
+          <pointsMaterial
+            size={0.58}
+            vertexColors
+            transparent
+            opacity={0.78}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </points>
+      </group>
+
+      {/* 超新星爆发冲击波球壳与炽白核爆闪光 */}
+      <mesh ref={shockRef} visible={false}>
+        <sphereGeometry args={[1, 24, 24]} />
+        <meshBasicMaterial
+          color="#38bdf8"
+          transparent
+          opacity={0.75}
+          wireframe
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh ref={flashRef} visible={false}>
+        <sphereGeometry args={[1, 20, 20]} />
+        <meshBasicMaterial
+          color="#ffffff"
+          transparent
+          opacity={0.95}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
+  );
+};
+
+/**
+ * 5. 双星吸血鬼吸积桥（Vampire Binary）：蓝巨星气体被致密伴星拉扯成螺旋吸积光桥
+ */
+const VampireBinarySystem: React.FC<{
+  position: [number, number, number];
+  onSelect: () => void;
+}> = ({ position, onSelect }) => {
+  const orbitRef = useRef<THREE.Group>(null);
+  const streamGeo = useMemo(() => {
+    const count = 320;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const c1 = new THREE.Color('#60a5fa');
+    const c2 = new THREE.Color('#fef08a');
+    const tmp = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      const t = i / count; // 0 蓝巨星 -> 1 致密吸积盘
+      const x = THREE.MathUtils.lerp(-3.2, 3.0, t);
+      const curveZ = Math.sin(t * Math.PI) * 1.35 + (Math.random() - 0.5) * 0.35;
+      const curveY = (Math.random() - 0.5) * (0.45 - t * 0.25);
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = curveY;
+      positions[i * 3 + 2] = curveZ;
+      tmp.copy(c1).lerp(c2, t);
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geo;
+  }, []);
+
+  useEffect(() => () => streamGeo.dispose(), [streamGeo]);
+
+  useFrame((_, delta) => {
+    if (orbitRef.current) {
+      orbitRef.current.rotation.y += Math.min(delta, 0.05) * 0.72;
+    }
+  });
+
+  return (
+    <group position={position}>
+      <mesh
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect();
+        }}
+      >
+        <sphereGeometry args={[6.8, 16, 16]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      <group ref={orbitRef}>
+        {/* 蓝色大伴星 */}
+        <mesh position={[-3.4, 0, 0]}>
+          <sphereGeometry args={[2.1, 24, 24]} />
+          <meshBasicMaterial color="#60a5fa" toneMapped={false} />
+        </mesh>
+        <mesh position={[-3.4, 0, 0]}>
+          <sphereGeometry args={[2.55, 20, 20]} />
+          <meshBasicMaterial color="#38bdf8" transparent opacity={0.25} blending={THREE.AdditiveBlending} depthWrite={false} />
+        </mesh>
+
+        {/* 发光虹吸气体光桥 */}
+        <points geometry={streamGeo}>
+          <pointsMaterial size={0.34} vertexColors transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        </points>
+
+        {/* 致密白矮星/黑洞 + 炽亮吸积盘 */}
+        <group position={[3.2, 0, 0]}>
+          <mesh>
+            <sphereGeometry args={[0.45, 18, 18]} />
+            <meshBasicMaterial color="#ffffff" toneMapped={false} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2 + 0.25, 0, 0]}>
+            <ringGeometry args={[0.7, 2.35, 48]} />
+            <meshBasicMaterial
+              color="#fbbf24"
+              transparent
+              opacity={0.78}
+              side={THREE.DoubleSide}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+      </group>
     </group>
   );
 };
@@ -573,8 +858,12 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
         </Html>
       )}
 
-      {/* 创生之柱星云 */}
-      <PillarsOfCreation position={[-26, 6, -18]} onSelect={() => onSelectBody('pillars')} />
+      {/* 创生之柱星云（支持韦布望远镜红外线透视） */}
+      <PillarsOfCreation
+        position={[-26, 6, -18]}
+        infraredMode={galaxyState.infraredMode}
+        onSelect={() => onSelectBody('pillars')}
+      />
       {galaxyState.showLabels && (
         <Html position={[-26, 14.5, -18]} center distanceFactor={44} zIndexRange={[10, 0]}>
           <button
@@ -589,7 +878,7 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
                 : 'bg-slate-950/90 border-teal-400/60 text-teal-200'
             }`}
           >
-            ✨ 创生之柱星云
+            {galaxyState.infraredMode ? '🔭 创生之柱（红外透视原恒星！）' : '✨ 创生之柱星云'}
           </button>
         </Html>
       )}
@@ -611,6 +900,52 @@ export const GalaxyInteriorScene: React.FC<GalaxyInteriorSceneProps> = ({
             }`}
           >
             ⚡ 脉冲星（宇宙灯塔）
+          </button>
+        </Html>
+      )}
+
+      {/* 蟹状星云（超新星爆发遗迹） */}
+      <CrabSupernovaNebula
+        position={[-22, -10, 18]}
+        supernovaTrigger={galaxyState.supernovaTrigger}
+        onSelect={() => onSelectBody('crab_nebula')}
+      />
+      {galaxyState.showLabels && (
+        <Html position={[-22, -3.5, 18]} center distanceFactor={44} zIndexRange={[10, 0]}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectBody('crab_nebula');
+            }}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer ${
+              selectedBodyId === 'crab_nebula'
+                ? 'bg-rose-500/95 border-rose-200 text-white scale-110'
+                : 'bg-slate-950/90 border-rose-400/60 text-rose-200'
+            }`}
+          >
+            💥 蟹状星云（超新星遗迹）
+          </button>
+        </Html>
+      )}
+
+      {/* 双星吸血鬼吸积桥 */}
+      <VampireBinarySystem position={[24, 10, 16]} onSelect={() => onSelectBody('vampire_binary')} />
+      {galaxyState.showLabels && (
+        <Html position={[24, 15.8, 16]} center distanceFactor={44} zIndexRange={[10, 0]}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectBody('vampire_binary');
+            }}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer ${
+              selectedBodyId === 'vampire_binary'
+                ? 'bg-blue-500/95 border-blue-200 text-white scale-110'
+                : 'bg-slate-950/90 border-blue-400/60 text-blue-200'
+            }`}
+          >
+            🧛 双星吸血鬼吸积桥
           </button>
         </Html>
       )}

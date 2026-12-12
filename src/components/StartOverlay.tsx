@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Volume2, Hand, Rocket, Orbit } from 'lucide-react';
+import { Sparkles, Volume2, Hand, Rocket } from 'lucide-react';
 
 interface StartOverlayProps {
   onStart: () => void;
@@ -16,42 +16,46 @@ export const StartOverlay: React.FC<StartOverlayProps> = ({ onStart }) => {
       </div>
 
       <div className="relative w-full max-w-lg glass-panel rounded-3xl p-7 sm:p-9 text-center border border-sky-400/35">
-        {/* 顶部星际徽章 */}
-        <div className="mx-auto mb-5 w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-400/25 via-sky-500/25 to-indigo-600/30 border border-sky-300/40 flex items-center justify-center shadow-lg shadow-sky-500/20 animate-float">
-          <Orbit className="w-11 h-11 text-sky-300" />
+        {/* 顶部来奇领航头像徽章 */}
+        <div className="mx-auto mb-5 w-24 h-24 rounded-2xl p-1 bg-gradient-to-br from-amber-400 via-sky-400 to-indigo-500 shadow-lg shadow-sky-500/30 animate-float">
+          <img
+            src="./assets/laiki_hero.jpg"
+            alt="AI 领航小狗来奇"
+            className="w-full h-full rounded-[14px] object-cover"
+          />
         </div>
 
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-medium mb-3">
           <Sparkles className="w-3.5 h-3.5" />
-          COSMIC EXPLORER 3D · 互动天文实验室
+          COSMIC EXPLORER 3D v2.0 · 宏大宇宙沙盒 &amp; 英语护星
         </div>
 
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2">
-          星际探索者
+          星际探索者 2.0
           <span className="block text-lg sm:text-xl font-semibold text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-cyan-200 to-amber-300 mt-1">
-            3D 宇宙沙盒教学游戏
+            来奇领航 · 5 级宏大 3D 宇宙沙盒
           </span>
         </h1>
 
         <p className="text-slate-300 text-sm sm:text-base leading-relaxed mt-3 mb-6">
-          操控太阳引力、用弹弓发射彗星撞击星球、聆听趣味语音百科，
+          探秘火星立体火山沙尘暴、韦布红外透视创生之柱、直抵 930 亿光年宇宙网，
           <br className="hidden sm:inline" />
-          像真正的小小宇航员一样探索浩瀚宇宙！
+          还能启动轨道激光炮，边学英语单词边保卫地球与火星！
         </p>
 
         {/* 特性标签 */}
         <div className="grid grid-cols-3 gap-2.5 mb-7 text-xs text-slate-200">
           <div className="rounded-xl bg-slate-900/65 border border-slate-700/60 p-2.5 flex flex-col items-center gap-1.5">
             <Hand className="w-4 h-4 text-sky-400" />
-            <span>单指旋转 · 双指缩放</span>
+            <span>火山风暴 · 红外透视</span>
           </div>
           <div className="rounded-xl bg-slate-900/65 border border-slate-700/60 p-2.5 flex flex-col items-center gap-1.5">
             <Rocket className="w-4 h-4 text-amber-400" />
-            <span>真实引力 · 彗星弹弓</span>
+            <span>5 级宇宙 · 930 亿光年</span>
           </div>
           <div className="rounded-xl bg-slate-900/65 border border-slate-700/60 p-2.5 flex flex-col items-center gap-1.5">
             <Volume2 className="w-4 h-4 text-emerald-400" />
-            <span>科幻音效 · 语音百科</span>
+            <span>英语快选 · 行星防御</span>
           </div>
         </div>
 

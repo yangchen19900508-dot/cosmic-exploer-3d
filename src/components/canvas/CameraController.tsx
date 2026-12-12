@@ -7,7 +7,12 @@ import { AnyCosmicBodyId, DeepSpaceBodyId, SolarBodyId } from '../../types/cosmo
 import { SOLAR_BODY_MAP } from '../../data/solarSystemData';
 import { DEEP_SPACE_MAP } from '../../data/deepSpaceData';
 
-export type SceneScope = 'solar' | 'galaxy-group' | 'galaxy-interior';
+export type SceneScope =
+  | 'solar'
+  | 'galaxy-nearby'
+  | 'galaxy-interior'
+  | 'galaxy-group'
+  | 'galaxy-web';
 
 interface CameraControllerProps {
   sceneScope: SceneScope;
@@ -23,12 +28,20 @@ const SCOPE_DEFAULTS: Record<SceneScope, { pos: THREE.Vector3; target: THREE.Vec
     pos: new THREE.Vector3(0, 32, 58),
     target: new THREE.Vector3(0, 0, 0),
   },
-  'galaxy-group': {
-    pos: new THREE.Vector3(0, 40, 76),
+  'galaxy-nearby': {
+    pos: new THREE.Vector3(0, 22, 46),
     target: new THREE.Vector3(0, 2, -6),
   },
   'galaxy-interior': {
     pos: new THREE.Vector3(0, 5.5, 19.5),
+    target: new THREE.Vector3(0, 0, 0),
+  },
+  'galaxy-group': {
+    pos: new THREE.Vector3(0, 40, 76),
+    target: new THREE.Vector3(0, 2, -6),
+  },
+  'galaxy-web': {
+    pos: new THREE.Vector3(0, 36, 98),
     target: new THREE.Vector3(0, 0, 0),
   },
 };
@@ -176,7 +189,7 @@ export const CameraController: React.FC<CameraControllerProps> = ({
       rotateSpeed={0.68}
       zoomSpeed={0.9}
       minDistance={sceneScope === 'galaxy-interior' ? 5.5 : 2.4}
-      maxDistance={sceneScope === 'galaxy-group' ? 195 : 155}
+      maxDistance={sceneScope === 'galaxy-group' || sceneScope === 'galaxy-web' ? 215 : 165}
       touches={{
         ONE: THREE.TOUCH.ROTATE,
         TWO: THREE.TOUCH.DOLLY_PAN,

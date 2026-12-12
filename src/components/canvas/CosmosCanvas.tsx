@@ -12,8 +12,10 @@ import {
 } from '../../types/cosmos';
 import { getDeviceQualityProfile } from '../../utils/device';
 import { SolarSystemScene } from './SolarSystemScene';
+import { NearbyStarsScene } from './NearbyStarsScene';
 import { GalaxyGroupScene } from './GalaxyGroupScene';
 import { GalaxyInteriorScene } from './GalaxyInteriorScene';
+import { CosmicWebScene } from './CosmicWebScene';
 import { CameraController, SceneScope } from './CameraController';
 
 interface CosmosCanvasProps {
@@ -238,7 +240,17 @@ export const CosmosCanvas: React.FC<CosmosCanvasProps> = ({
           />
         )}
 
-        {/* 2. 本星系群与宇宙大碰撞 / 流浪黑洞 */}
+        {/* 2. 邻近恒星与系外宜居带（比邻星三星 + TRAPPIST-1 七星 + 参宿四红超巨星） */}
+        {sceneScope === 'galaxy-nearby' && (
+          <NearbyStarsScene
+            galaxyState={galaxyState}
+            selectedBodyId={selectedBodyId}
+            onSelectBody={(id) => onSelectBody(id)}
+            bodyPositionsRef={bodyPositionsRef}
+          />
+        )}
+
+        {/* 3. 本星系群与宇宙大碰撞 / 流浪黑洞 / 草帽星系 */}
         {sceneScope === 'galaxy-group' && (
           <GalaxyGroupScene
             galaxyState={galaxyState}
@@ -249,9 +261,19 @@ export const CosmosCanvas: React.FC<CosmosCanvasProps> = ({
           />
         )}
 
-        {/* 3. 星系内部第一视角（人马座 A* 黑洞 + 创生之柱 + 脉冲星） */}
+        {/* 4. 星系内部第一视角（人马座 A* 黑洞 + 创生之柱红外透视 + 脉冲星 + 蟹状超新星 + 双星吸积桥） */}
         {sceneScope === 'galaxy-interior' && (
           <GalaxyInteriorScene
+            galaxyState={galaxyState}
+            selectedBodyId={selectedBodyId}
+            onSelectBody={(id) => onSelectBody(id)}
+            bodyPositionsRef={bodyPositionsRef}
+          />
+        )}
+
+        {/* 5. 可观测宇宙终极尺度（拉尼亚凯亚超星系团 + 930 亿光年暗物质宇宙网 & 大爆炸余晖） */}
+        {sceneScope === 'galaxy-web' && (
+          <CosmicWebScene
             galaxyState={galaxyState}
             selectedBodyId={selectedBodyId}
             onSelectBody={(id) => onSelectBody(id)}

@@ -21,6 +21,15 @@ import {
   EarthSurfaceMesh,
   ShadowedPlanetRing,
 } from './PlanetShaders';
+import {
+  EarthFeaturesLayer,
+  MarsFeaturesLayer,
+  MoonLandmarksLayer,
+  SaturnFeaturesLayer,
+  SolarCMEWave,
+  VenusFeaturesLayer,
+  VoyagerProbeMesh,
+} from './PlanetRealismLayers';
 
 interface SolarSystemSceneProps {
   physics: PhysicsState;
@@ -76,7 +85,7 @@ const GalileanMoons: React.FC<{ timeScale: number; isPaused: boolean }> = ({
   timeScale,
   isPaused,
 }) => {
-  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const refs = useRef<(THREE.Group | null)[]>([]);
   const anglesRef = useRef<number[]>(GALILEAN_MOONS.map((m) => m.phase));
 
   useFrame((_, delta) => {
@@ -85,11 +94,11 @@ const GalileanMoons: React.FC<{ timeScale: number; isPaused: boolean }> = ({
     for (let i = 0; i < GALILEAN_MOONS.length; i++) {
       const m = GALILEAN_MOONS[i];
       anglesRef.current[i] += m.speed * dt;
-      const mesh = refs.current[i];
-      if (mesh) {
+      const grp = refs.current[i];
+      if (grp) {
         const a = anglesRef.current[i];
-        mesh.position.set(Math.cos(a) * m.orbit, Math.sin(a * 2) * 0.06, Math.sin(a) * m.orbit);
-        mesh.rotation.y += dt * 0.8;
+        grp.position.set(Math.cos(a) * m.orbit, Math.sin(a * 2) * 0.06, Math.sin(a) * m.orbit);
+        grp.rotation.y += dt * 0.8;
       }
     }
   });
@@ -97,17 +106,96 @@ const GalileanMoons: React.FC<{ timeScale: number; isPaused: boolean }> = ({
   return (
     <group>
       {GALILEAN_MOONS.map((m, idx) => (
-        <mesh
+        <group
           key={m.name}
           ref={(el) => {
             refs.current[idx] = el;
           }}
         >
-          <sphereGeometry args={[m.radius, 18, 18]} />
-          <meshStandardMaterial color={m.color} roughness={0.86} metalness={0.05} />
-        </mesh>
+          <mesh>
+            <sphereGeometry args={[m.radius, 18, 18]} />
+            <meshStandardMaterial color={m.color} roughness={0.82} metalness={0.05} />
+          </mesh>
+          {/* 木卫一 Io：太阳系最活跃硫磺活火山羽流 */}
+          {m.name === 'Io' && (
+            <mesh position={[0, m.radius + 0.09, 0]}>
+              <coneGeometry args={[0.065, 0.22, 10, 1, true]} />
+              <meshBasicMaterial
+                color="#fb923c"
+                transparent
+                opacity={0.78}
+                side={THREE.DoubleSide}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+                toneMapped={false}
+              />
+            </mesh>
+          )}
+          {/* 木卫二 Europa：冰壳裂缝喷出冰水羽流 */}
+          {m.name === 'Europa' && (
+            <mesh position={[0, -m.radius - 0.08, 0]} rotation={[Math.PI, 0, 0]}>
+              <coneGeometry args={[0.055, 0.19, 10, 1, true]} />
+              <meshBasicMaterial
+                color="#7dd3fc"
+                transparent
+                opacity={0.62}
+                side={THREE.DoubleSide}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+              />
+            </mesh>
+          )}
+        </group>
       ))}
     </group>
+  );
+};
+
+/** 外太阳系柯伊伯带冰块碎岩环（环绕海王星至冥王星之外） */
+const KuiperBelt: React.FC<{ isPaused: boolean; timeScale: number }> = ({ isPaused, timeScale }) => {
+  const { isTouchDevice } = getDeviceQualityProfile();
+  const pointsRef = useRef<THREE.Points>(null);
+
+  const geo = useMemo(() => {
+    const count = isTouchDevice ? 500 : 1100;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const c1 = new THREE.Color('#93c5fd');
+    const c2 = new THREE.Color('#cbd5e1');
+    const c3 = new THREE.Color('#a5b4fc');
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < count; i++) {
+      const r = 54 + Math.random() * 11.5;
+      const a = Math.random() * Math.PI * 2;
+      positions[i * 3] = Math.cos(a) * r;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 3.8;
+      positions[i * 3 + 2] = Math.sin(a) * r;
+
+      tmp.copy(i % 3 === 0 ? c1 : i % 3 === 1 ? c2 : c3);
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return g;
+  }, [isTouchDevice]);
+
+  useEffect(() => () => geo.dispose(), [geo]);
+
+  useFrame((_, delta) => {
+    if (!isPaused && pointsRef.current) {
+      pointsRef.current.rotation.y += Math.min(delta, 0.05) * Math.min(timeScale, 4) * 0.012;
+    }
+  });
+
+  return (
+    <points ref={pointsRef} geometry={geo}>
+      <pointsMaterial size={0.22} vertexColors transparent opacity={0.52} depthWrite={false} />
+    </points>
   );
 };
 
@@ -155,6 +243,10 @@ interface PlanetNodeProps {
   data: CelestialBodyData;
   isSelected: boolean;
   showLabel: boolean;
+  showLandmarks: boolean;
+  marsDustStorm: boolean;
+  venusRadarView: boolean;
+  solarFlareActive: boolean;
   showTrail: boolean;
   swallowed: boolean;
   timeScale: number;
@@ -169,6 +261,10 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
   data,
   isSelected,
   showLabel,
+  showLandmarks,
+  marsDustStorm,
+  venusRadarView,
+  solarFlareActive,
   showTrail,
   swallowed,
   timeScale,
@@ -299,7 +395,9 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
       >
         {/* 行星自转轴倾角容器 */}
         <group rotation={[0, 0, data.axialTilt]}>
-          {data.id === 'earth' ? (
+          {data.id === 'voyager1' ? (
+            <VoyagerProbeMesh onClick={() => onSelect(data.id)} />
+          ) : data.id === 'earth' ? (
             /* 地球专属电影级着色器：白天海洋高光 + 山脉法线 + 夕阳晨昏线 + 黑夜城市灯火 */
             <EarthSurfaceMesh
               radius={data.radius}
@@ -323,20 +421,62 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
               <meshStandardMaterial
                 map={surfaceMap}
                 bumpMap={bumpMap || undefined}
-                bumpScale={data.bumpScale ?? 0.03}
+                bumpScale={data.bumpScale ?? (data.id === 'mars' || data.id === 'moon' || data.id === 'mercury' ? 0.065 : 0.03)}
+                displacementMap={data.id === 'mars' && bumpMap ? bumpMap : undefined}
+                displacementScale={data.id === 'mars' && bumpMap ? 0.055 : 0}
                 roughness={data.id === 'venus' || data.id === 'jupiter' || data.id === 'saturn' ? 0.72 : 0.88}
                 metalness={0.04}
               />
             </mesh>
           )}
 
-          {/* 地球动态方向光照云层 */}
+          {/* 地球动态方向光照云层 + 南北极极光 + 国际空间站 */}
           {data.hasClouds && cloudMap && (
             <EarthCloudsMesh
               radius={data.radius * 1.016}
               segments={sphereSegments}
               cloudMap={cloudMap}
               cloudsRef={cloudsRef}
+            />
+          )}
+          {data.id === 'earth' && (
+            <EarthFeaturesLayer
+              radius={data.radius}
+              solarFlareActive={solarFlareActive}
+              showLandmarks={showLandmarks}
+              isSelected={isSelected}
+              isPaused={isPaused}
+            />
+          )}
+
+          {/* 火星立体奥林帕斯山火山锥 + 全球沙尘暴 + 探测车地标 */}
+          {data.id === 'mars' && (
+            <MarsFeaturesLayer
+              radius={data.radius}
+              dustStormActive={marsDustStorm}
+              showLandmarks={showLandmarks}
+              isSelected={isSelected}
+              isPaused={isPaused}
+            />
+          )}
+
+          {/* 金星雷达剥云透视活火山熔岩层 */}
+          {data.id === 'venus' && (
+            <VenusFeaturesLayer
+              radius={data.radius}
+              radarView={venusRadarView}
+              isPaused={isPaused}
+              showLandmarks={showLandmarks}
+              isSelected={isSelected}
+            />
+          )}
+
+          {/* 月球真实人类登月里程碑 */}
+          {data.id === 'moon' && (
+            <MoonLandmarksLayer
+              radius={data.radius}
+              showLandmarks={showLandmarks}
+              isSelected={isSelected}
             />
           )}
 
@@ -362,7 +502,18 @@ const PlanetNode: React.FC<PlanetNodeProps> = ({
             />
           )}
 
-          {/* 木星四大伽利略卫星系统 */}
+          {/* 土星 3D 悬浮碎冰颗粒环 + 北极六边形风暴 + 土卫二冰喷泉 */}
+          {data.id === 'saturn' && data.ring && (
+            <SaturnFeaturesLayer
+              radius={data.radius}
+              ringInner={data.ring.innerRadius}
+              ringOuter={data.ring.outerRadius}
+              timeScale={timeScale}
+              isPaused={isPaused}
+            />
+          )}
+
+          {/* 木星四大伽利略卫星系统（含木卫一活火山 + 木卫二冰喷泉） */}
           {data.id === 'jupiter' && (
             <GalileanMoons timeScale={timeScale} isPaused={isPaused} />
           )}
@@ -588,7 +739,7 @@ export const SolarSystemScene: React.FC<SolarSystemSceneProps> = ({
 
   return (
     <group>
-      {/* 太阳及 NASA SDO 级 3D 等离子体/日珥/体积日冕着色器 */}
+      {/* 太阳及 NASA SDO 级 3D 等离子体/日珥/体积日冕着色器 + 日冕风暴波 */}
       <SunShader
         radius={SOLAR_BODY_MAP.sun.radius}
         solarMassMultiplier={physics.solarMassMultiplier}
@@ -596,6 +747,7 @@ export const SolarSystemScene: React.FC<SolarSystemSceneProps> = ({
         isPaused={physics.isPaused}
         onSelect={() => onSelectBody('sun')}
       />
+      <SolarCMEWave active={physics.solarFlareActive} isPaused={physics.isPaused} />
 
       {/* 标准参考圆轨道虚影 */}
       {physics.showOrbits &&
@@ -610,13 +762,17 @@ export const SolarSystemScene: React.FC<SolarSystemSceneProps> = ({
             />
           ))}
 
-      {/* 八大行星 + 月球 + 木星四大伽利略卫星 */}
+      {/* 八大行星 + 月球 + 冥王星 + 旅行者 1 号 + 木星/土星卫星奇观 */}
       {planets.map((p) => (
         <PlanetNode
           key={p.id}
           data={p}
           isSelected={selectedBodyId === p.id}
           showLabel={physics.showLabels}
+          showLandmarks={physics.showLandmarks}
+          marsDustStorm={physics.marsDustStorm}
+          venusRadarView={physics.venusRadarView}
+          solarFlareActive={physics.solarFlareActive}
           showTrail={physics.showOrbits}
           swallowed={swallowedIds.has(p.id)}
           timeScale={physics.timeScale}
@@ -632,12 +788,13 @@ export const SolarSystemScene: React.FC<SolarSystemSceneProps> = ({
         />
       ))}
 
-      {/* 主小行星带 */}
+      {/* 主小行星带 + 外太阳系柯伊伯带 */}
       <AsteroidBelt
         timeScale={physics.timeScale}
         isPaused={physics.isPaused}
         solarMassMultiplier={physics.solarMassMultiplier}
       />
+      <KuiperBelt isPaused={physics.isPaused} timeScale={physics.timeScale} />
 
       {/* 弹弓彗星发射与撞击粒子爆炸系统 */}
       <CometSlingshotSystem

@@ -5,9 +5,12 @@ import {
   CelestialBodyId,
   CosmicToast,
   DeepSpaceBodyId,
+  DefensePlanet,
   EncyclopediaBodyData,
   GalaxyState,
+  GalaxySubView,
   GameMode,
+  LaikiMessage,
   MissionItem,
   PhysicsState,
   SlingshotTriggerPayload,
@@ -30,8 +33,12 @@ import { QuickPlanetDock } from './components/QuickPlanetDock';
 import { RealScaleBanner } from './components/RealScaleBanner';
 import { WarpTransitionOverlay } from './components/WarpTransitionOverlay';
 import { FireworksOverlay } from './components/FireworksOverlay';
+import { PlanetaryDefenseMode } from './components/PlanetaryDefenseMode';
+import { VocabManagerModal } from './components/VocabManagerModal';
+import { LaikiCopilotWidget } from './components/LaikiCopilotWidget';
+import { CosmicScaleRuler } from './components/CosmicScaleRuler';
 
-const STORAGE_KEY = 'cosmic_explorer_3d_progress_v1';
+const STORAGE_KEY = 'cosmic_explorer_3d_progress_v2';
 
 const INITIAL_PHYSICS: PhysicsState = {
   timeScale: 1.0,
@@ -42,15 +49,21 @@ const INITIAL_PHYSICS: PhysicsState = {
   slingshotPower: 2.5,
   showOrbits: true,
   showLabels: true,
+  showLandmarks: true,
+  marsDustStorm: false,
+  venusRadarView: false,
+  solarFlareActive: false,
   resetCounter: 0,
 };
 
 const INITIAL_GALAXY: GalaxyState = {
-  subView: 'group',
+  subView: 'interior',
   collisionActive: false,
   collisionPaused: false,
   collisionProgress: 0,
   rogueBlackHoleActive: false,
+  infraredMode: false,
+  supernovaTrigger: 0,
   telescopeFov: 46,
   showLabels: true,
   resetCounter: 0,
@@ -60,6 +73,8 @@ const INITIAL_PROGRESS: AstronautProgress = {
   completedMissionIds: [],
   unlockedBadgeIds: [],
   visitedBodies: [],
+  defenseHighScore: 0,
+  defenseTotalDefeated: 0,
   stats: {
     gravityExperimented: false,
     cometLaunched: false,
@@ -69,15 +84,48 @@ const INITIAL_PROGRESS: AstronautProgress = {
   },
 };
 
+const LAIKI_FUN_TIPS: { title: string; text: string }[] = [
+  {
+    title: '火星火山小秘密',
+    text: '点一下火星并拉近镜头，你能直接看到立体凸起的奥林帕斯山！再点左侧“火星沙尘暴”，整颗火星都会卷起红色风沙哦！',
+  },
+  {
+    title: '透视创生之柱！',
+    text: '去“宏大宇宙 → 银河内部奇观”，打开“韦布红外线透视”，创生之柱厚厚的尘埃会变透明，几十颗躲在里面的新生小红星就现身啦！',
+  },
+  {
+    title: '金星熔岩透视眼',
+    text: '在太阳系里选中金星，打开“金星雷达剥云”，就能像太空雷达一样剥开毒硫酸云，看见底下 465°C 的活火山熔岩平原！',
+  },
+  {
+    title: '找到地球的极光',
+    text: '打开左侧“太阳风暴极光”，看太阳喷出金色风暴波扫向地球，地球南北极的绿色极光幕帘会瞬间亮起来！',
+  },
+  {
+    title: '930 亿光年宇宙网',
+    text: '点右侧“宇宙尺度”最底下的“宇宙网”，能一口气飞到 930 亿光年外，看看两万亿座星系织成的宇宙神经网络！',
+  },
+  {
+    title: '英语护星大挑战',
+    text: '去顶部“英语防御”模式，听地道美式发音快选单词发射激光炮！爸爸妈妈还能在“管理词库”里随时添加或删除佳音课本单词！',
+  },
+];
+
 function loadSavedProgress(): AstronautProgress {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw =
+      localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cosmic_explorer_3d_progress_v1');
     if (!raw) return INITIAL_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<AstronautProgress>;
     return {
-      completedMissionIds: Array.isArray(parsed.completedMissionIds) ? parsed.completedMissionIds : [],
+      completedMissionIds: Array.isArray(parsed.completedMissionIds)
+        ? parsed.completedMissionIds
+        : [],
       unlockedBadgeIds: Array.isArray(parsed.unlockedBadgeIds) ? parsed.unlockedBadgeIds : [],
       visitedBodies: Array.isArray(parsed.visitedBodies) ? parsed.visitedBodies : [],
+      defenseHighScore: typeof parsed.defenseHighScore === 'number' ? parsed.defenseHighScore : 0,
+      defenseTotalDefeated:
+        typeof parsed.defenseTotalDefeated === 'number' ? parsed.defenseTotalDefeated : 0,
       stats: {
         ...INITIAL_PROGRESS.stats,
         ...(parsed.stats || {}),
@@ -115,6 +163,13 @@ function evaluateBadges(prog: AstronautProgress): string[] {
   return Array.from(unlocked);
 }
 
+function subViewToScope(subView: GalaxySubView): SceneScope {
+  if (subView === 'nearby') return 'galaxy-nearby';
+  if (subView === 'interior') return 'galaxy-interior';
+  if (subView === 'group') return 'galaxy-group';
+  return 'galaxy-web';
+}
+
 export const App: React.FC = () => {
   const [hasStarted, setHasStarted] = useState(false);
   const [mode, setMode] = useState<GameMode>('solar');
@@ -129,8 +184,9 @@ export const App: React.FC = () => {
   const [quickLaunchTrigger, setQuickLaunchTrigger] = useState<SlingshotTriggerPayload | null>(null);
   const [swallowedCount, setSwallowedCount] = useState(0);
   const [toasts, setToasts] = useState<CosmicToast[]>([]);
+  const [vocabModalOpen, setVocabModalOpen] = useState(false);
+  const [laikiMsg, setLaikiMsg] = useState<LaikiMessage | null>(null);
 
-  // 曲速跃迁与星空烟花特效状态
   const [warpState, setWarpState] = useState<{
     active: boolean;
     label: string;
@@ -138,7 +194,6 @@ export const App: React.FC = () => {
   } | null>(null);
   const [fireworksKey, setFireworksKey] = useState(0);
 
-  // 15 关宇航员闯关进度（自动持久化至 localStorage）
   const [progress, setProgress] = useState<AstronautProgress>(() => loadSavedProgress());
   const [activeMissionIndex, setActiveMissionIndex] = useState<number>(() => {
     const saved = loadSavedProgress();
@@ -153,17 +208,15 @@ export const App: React.FC = () => {
 
   const toastIdRef = useRef(1);
   const launchIdRef = useRef(1);
+  const laikiIdRef = useRef(1);
+  const laikiTipIdxRef = useRef(0);
 
-  // 计算当前 3D 画布应该展示的宇宙尺度
   const sceneScope: SceneScope = useMemo(() => {
-    if (mode === 'solar') return 'solar';
-    if (mode === 'galaxy') {
-      return galaxyState.subView === 'interior' ? 'galaxy-interior' : 'galaxy-group';
-    }
+    if (mode === 'solar' || mode === 'defense') return 'solar';
+    if (mode === 'galaxy') return subViewToScope(galaxyState.subView);
     return missionScopeOverride;
   }, [mode, galaxyState.subView, missionScopeOverride]);
 
-  // 订阅语音播报状态与静音状态
   useEffect(() => {
     const unsubSpeech = speechEngine.subscribe((id) => setSpeakingId(id));
     const unsubMute = audioEngine.subscribeMute((muted) => setIsMuted(muted));
@@ -173,7 +226,6 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // 持久化保存宇航员进度
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
@@ -182,7 +234,6 @@ export const App: React.FC = () => {
     }
   }, [progress]);
 
-  // iPad Safari 防误触双指缩放手势
   useEffect(() => {
     const preventGesture = (e: Event) => e.preventDefault();
     document.addEventListener('gesturestart', preventGesture, { passive: false });
@@ -194,6 +245,13 @@ export const App: React.FC = () => {
       document.removeEventListener('gestureend', preventGesture);
     };
   }, []);
+
+  const pushLaiki = useCallback(
+    (mood: LaikiMessage['mood'], title: string, text: string) => {
+      setLaikiMsg({ id: laikiIdRef.current++, mood, title, text });
+    },
+    [],
+  );
 
   const pushToast = useCallback(
     (type: CosmicToast['type'], title: string, message: string) => {
@@ -246,16 +304,36 @@ export const App: React.FC = () => {
     [],
   );
 
+  const handleForceRefresh = useCallback(async () => {
+    audioEngine.playClick();
+    speechEngine.stop();
+    try {
+      if ('caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {
+      // 忽略异常
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', String(Date.now()));
+    window.location.replace(url.toString());
+  }, []);
+
   const handleStartJourney = () => {
     audioEngine.unlock();
+    speechEngine.unlockIOS();
     audioEngine.playWarp();
     setHasStarted(true);
-    pushToast(
-      'info',
-      '🎙️ 星际播报员已连线！',
-      '点击任意星球即可收听太空播报员实时科普，顶部可随时切换本星系群、黑洞与 15 关闯关！',
+    pushLaiki(
+      'excited',
+      '领航小狗来奇报到！',
+      '汪呜！宇宙沙盒 2.0 全面升级啦！快去试试火星立体火山沙尘暴、韦布红外透视创生之柱、930 亿光年宇宙网，还有超爽的英语单词行星防御战！',
     );
-    // 在点击事件栈内同步直接播放迎宾真人配音，彻底避免 Safari 异步拦截回退机械音
     speechEngine.speak(
       'welcome',
       '星际探索号，全部系统就绪。欢迎登舰，小小宇航员。点击任意一颗星球，就能听我为你讲述深空里的秘密。',
@@ -263,6 +341,72 @@ export const App: React.FC = () => {
       false,
     );
   };
+
+  const handleTriggerGalaxyWarp = useCallback(
+    (targetSubView: GalaxySubView) => {
+      const labelMap: Record<GalaxySubView, string> = {
+        nearby: '曲速引擎启动 · 飞往 4.24 光年外比邻星与系外宜居带！',
+        interior: '曲速满载 · 潜入银河系核心人马座 A* 与创生之柱！',
+        group: '超光速拉远 · 俯瞰本星系群与 45 亿年星系大碰撞！',
+        'cosmic-web': '终极曲速 · 冲出超星系团，直抵 930 亿光年宇宙网！',
+      };
+
+      triggerWarpTransition(labelMap[targetSubView], () => {
+        setSelectedBodyId(null);
+        setGalaxyState((prev) => ({
+          ...prev,
+          subView: targetSubView,
+          telescopeFov: 46,
+        }));
+        if (mode === 'mission') {
+          setMissionScopeOverride(subViewToScope(targetSubView));
+        } else {
+          setMode('galaxy');
+        }
+        if (targetSubView === 'interior') {
+          updateProgressWithBadges((prev) => ({
+            ...prev,
+            stats: { ...prev.stats, warpedIntoGalaxy: true },
+          }));
+          pushLaiki(
+            'wow',
+            '已潜入银河核心！',
+            '汪呜！试试左侧“开启韦布红外线透视创生之柱”或者“引爆蟹状星云超新星”，画面超级震撼！',
+          );
+        } else if (targetSubView === 'cosmic-web') {
+          pushLaiki(
+            'wow',
+            '抵达 930 亿光年宇宙边界！',
+            '看到羽毛边缘那个蓝色小圆点了吗？那就是拥有几千亿颗恒星的银河系！宇宙大到超乎想象！',
+          );
+        } else if (targetSubView === 'nearby') {
+          pushLaiki(
+            'excited',
+            '造访太阳系邻居！',
+            '这里有真实的三体“比邻星三星”、藏着三颗宜居行星的 TRAPPIST-1，还有比太阳宽 760 倍的沸腾参宿四！',
+          );
+        }
+      });
+    },
+    [mode, triggerWarpTransition, updateProgressWithBadges, pushLaiki],
+  );
+
+  const handleJumpScope = useCallback(
+    (targetScope: SceneScope) => {
+      if (targetScope === 'solar') {
+        triggerWarpTransition('曲速返航 · 正在回到太阳系家园…', () => {
+          setSelectedBodyId(null);
+          setMode('solar');
+        });
+        return;
+      }
+      if (targetScope === 'galaxy-nearby') handleTriggerGalaxyWarp('nearby');
+      else if (targetScope === 'galaxy-interior') handleTriggerGalaxyWarp('interior');
+      else if (targetScope === 'galaxy-group') handleTriggerGalaxyWarp('group');
+      else if (targetScope === 'galaxy-web') handleTriggerGalaxyWarp('cosmic-web');
+    },
+    [triggerWarpTransition, handleTriggerGalaxyWarp],
+  );
 
   const handleModeChange = (nextMode: GameMode) => {
     if (nextMode === mode) return;
@@ -278,44 +422,24 @@ export const App: React.FC = () => {
       return;
     }
 
-    if (nextMode === 'galaxy' && mode === 'solar') {
-      triggerWarpTransition('超光速引擎启动 · 正在飞往本星系群深空…', () => {
-        setGalaxyState((prev) => ({ ...prev, subView: 'group' }));
-        setMode('galaxy');
-      });
+    if (nextMode === 'defense') {
+      setMode('defense');
+      setSelectedBodyId('earth');
+      pushLaiki(
+        'excited',
+        '轨道防卫雷达上线！',
+        '汪呜！英语单词快选行星防御战准备就绪！选好词库和题型就能开炮，点右上角还能随时添加或删除佳音单词哦！',
+      );
+      return;
+    }
+
+    if (nextMode === 'galaxy' && (mode === 'solar' || mode === 'defense')) {
+      handleTriggerGalaxyWarp(galaxyState.subView);
       return;
     }
 
     setMode(nextMode);
   };
-
-  const handleTriggerGalaxyWarp = useCallback(
-    (targetSubView: 'group' | 'interior') => {
-      const label =
-        targetSubView === 'interior'
-          ? '曲速引擎满载 · 正在跃迁至银河系核心黑洞！'
-          : '曲速返航 · 正在脱离星系旋臂回到本星系群…';
-
-      triggerWarpTransition(label, () => {
-        setSelectedBodyId(null);
-        setGalaxyState((prev) => ({
-          ...prev,
-          subView: targetSubView,
-          telescopeFov: 46,
-        }));
-        if (mode === 'mission') {
-          setMissionScopeOverride(targetSubView === 'interior' ? 'galaxy-interior' : 'galaxy-group');
-        }
-        if (targetSubView === 'interior') {
-          updateProgressWithBadges((prev) => ({
-            ...prev,
-            stats: { ...prev.stats, warpedIntoGalaxy: true },
-          }));
-        }
-      });
-    },
-    [mode, triggerWarpTransition, updateProgressWithBadges],
-  );
 
   const handleUpdatePhysics = useCallback(
     (partial: Partial<PhysicsState>) => {
@@ -325,6 +449,30 @@ export const App: React.FC = () => {
         }
         return { ...prev, ...partial };
       });
+      if (partial.marsDustStorm) {
+        setSelectedBodyId('mars');
+        pushLaiki(
+          'wow',
+          '火星全球沙尘暴来袭！',
+          '火星大气稀薄但尘埃极细，风一吹就能卷起席卷整颗星球的橘红沙尘暴！放大还能看见立体奥林帕斯山火山锥哦！',
+        );
+      }
+      if (partial.venusRadarView) {
+        setSelectedBodyId('venus');
+        pushLaiki(
+          'wow',
+          '金星雷达剥云透视！',
+          '太空雷达穿透了金星厚厚的硫酸云，露出了底下 465°C 的炽红熔岩平原与活火山！',
+        );
+      }
+      if (partial.solarFlareActive) {
+        setSelectedBodyId('earth');
+        pushLaiki(
+          'excited',
+          '太阳风暴点亮地球极光！',
+          '太阳喷出高能日冕风暴扫过太空，被地球磁场引向南北两极，瞬间点亮了绚丽的绿色极光幕帘！',
+        );
+      }
       if (
         partial.solarMassMultiplier !== undefined &&
         Math.abs(partial.solarMassMultiplier - 1.0) > 0.35
@@ -336,7 +484,7 @@ export const App: React.FC = () => {
         );
       }
     },
-    [updateProgressWithBadges],
+    [updateProgressWithBadges, pushLaiki],
   );
 
   const handleResetSolarSystem = useCallback(() => {
@@ -347,11 +495,12 @@ export const App: React.FC = () => {
       scaleMode: prev.scaleMode,
       showOrbits: prev.showOrbits,
       showLabels: prev.showLabels,
+      showLandmarks: prev.showLandmarks,
       resetCounter: prev.resetCounter + 1,
     }));
     setSelectedBodyId(null);
     setCameraResetSignal((n) => n + 1);
-    pushToast('info', '✨ 太阳系已恢复原状', '太阳质量已重置为 1.0x，八大行星全部回到稳定轨道！');
+    pushToast('info', '✨ 太阳系已恢复原状', '太阳质量已重置为 1.0x，所有行星全部回到稳定轨道！');
   }, [pushToast]);
 
   const completeMission = useCallback(
@@ -376,20 +525,39 @@ export const App: React.FC = () => {
 
   const handleSelectBody = useCallback(
     (id: AnyCosmicBodyId) => {
+      if (mode === 'defense') return;
       audioEngine.playSelectPlanet();
       speechEngine.stop();
       setSelectedBodyId(id);
 
       setPhysics((prev) => (prev.slingshotMode ? { ...prev, slingshotMode: false } : prev));
 
-      // 记录访问过的天体以解锁探索勋章
       updateProgressWithBadges((prev) =>
         prev.visitedBodies.includes(id)
           ? prev
           : { ...prev, visitedBodies: [...prev.visitedBodies, id] },
       );
 
-      // 如果当前在闯关模式，检测是否命中【3D 寻星任务】目标天体！
+      if (id === 'jupiter') {
+        pushLaiki(
+          'tip',
+          '木星卫星有活火山！',
+          '把镜头拉近木星旁边转圈的 4 颗卫星：最内侧的木卫一正喷着橘红硫磺火山，木卫二冰壳正喷着冰水喷泉！',
+        );
+      } else if (id === 'saturn') {
+        pushLaiki(
+          'wow',
+          '凑近看土星的碎冰环！',
+          '土星环不是实心盘子，而是成千上万块高速飞舞的碎冰块！抬头看土星北极，还有神秘的正六边形风暴哦！',
+        );
+      } else if (id === 'voyager1') {
+        pushLaiki(
+          'excited',
+          '发现旅行者 1 号！',
+          '机身侧面闪闪发光的金色圆盘就是“地球黄金唱片”，带着全人类的问候和音乐飞向银河深空！',
+        );
+      }
+
       if (mode === 'mission') {
         const currentMission = ASTRONAUT_MISSIONS[activeMissionIndex];
         if (
@@ -420,6 +588,7 @@ export const App: React.FC = () => {
       completeMission,
       pushToast,
       updateProgressWithBadges,
+      pushLaiki,
     ],
   );
 
@@ -482,9 +651,10 @@ export const App: React.FC = () => {
   }, [pushToast]);
 
   const handleClearSelection = useCallback(() => {
+    if (mode === 'defense') return;
     speechEngine.stop();
     setSelectedBodyId(null);
-  }, []);
+  }, [mode]);
 
   const handleResetCamera = useCallback(() => {
     audioEngine.playClick();
@@ -548,6 +718,20 @@ export const App: React.FC = () => {
     );
   }, [updateProgressWithBadges]);
 
+  const handleTriggerSupernova = useCallback(() => {
+    audioEngine.playImpactExplosion(1.0);
+    setSelectedBodyId('crab_nebula');
+    setGalaxyState((prev) => ({
+      ...prev,
+      supernovaTrigger: prev.supernovaTrigger + 1,
+    }));
+    pushLaiki(
+      'excited',
+      '💥 超新星大爆发！',
+      '轰隆！一颗超大恒星燃料耗尽猛烈炸开，炽白冲击波把铁和黄金洒向整片银河，中心留下一颗狂转的中子星！',
+    );
+  }, [pushLaiki]);
+
   const handleResetGalaxy = useCallback(() => {
     audioEngine.playChime();
     setGalaxyState((prev) => ({
@@ -561,8 +745,20 @@ export const App: React.FC = () => {
     pushToast('info', '✨ 本星系群已重置', '银河系与仙女座已回到 254 万光年初始位置！');
   }, [pushToast]);
 
+  const handleDefenseFinish = useCallback((roundScore: number, defeatedCount: number) => {
+    setProgress((prev) => ({
+      ...prev,
+      defenseHighScore: Math.max(prev.defenseHighScore || 0, roundScore),
+      defenseTotalDefeated: (prev.defenseTotalDefeated || 0) + defeatedCount,
+    }));
+  }, []);
+
+  const handleSelectDefensePlanet = useCallback((p: DefensePlanet) => {
+    setSelectedBodyId(p);
+  }, []);
+
   const selectedBody: EncyclopediaBodyData | null = useMemo(() => {
-    if (!selectedBodyId) return null;
+    if (!selectedBodyId || mode === 'defense') return null;
     if (selectedBodyId in SOLAR_BODY_MAP) {
       return SOLAR_BODY_MAP[selectedBodyId as SolarBodyId];
     }
@@ -570,13 +766,13 @@ export const App: React.FC = () => {
       return DEEP_SPACE_MAP[selectedBodyId as DeepSpaceBodyId];
     }
     return null;
-  }, [selectedBodyId]);
+  }, [selectedBodyId, mode]);
 
   const isSelectedSolar = Boolean(selectedBodyId && selectedBodyId in SOLAR_BODY_MAP);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-space-950 select-none">
-      {/* 3D 宇宙主画布 */}
+      {/* 3D 宇宙主画布（全程 60fps 实时渲染，英语防御模式下直接作为真实 3D 护星背景！） */}
       <CosmosCanvas
         sceneScope={sceneScope}
         physics={physics}
@@ -593,7 +789,7 @@ export const App: React.FC = () => {
         }
       />
 
-      {/* 顶部模式切换栏 + 全景重置 + 全局静音 */}
+      {/* 顶部四大模式切换栏 + 全景重置 + 强刷最新 + 全局静音 */}
       {hasStarted && (
         <TopNavBar
           mode={mode}
@@ -601,6 +797,7 @@ export const App: React.FC = () => {
           isMuted={isMuted}
           onToggleMute={handleToggleMute}
           onResetCamera={handleResetCamera}
+          onForceRefresh={handleForceRefresh}
           hasSelection={selectedBodyId !== null}
           completedMissionsCount={progress.completedMissionIds.length}
           totalMissionsCount={ASTRONAUT_MISSIONS.length}
@@ -612,7 +809,7 @@ export const App: React.FC = () => {
         <RealScaleBanner />
       )}
 
-      {/* 左侧控制台：根据三大模式自动切换 */}
+      {/* 左侧控制台：太阳系 / 宏大宇宙 / 闯关 */}
       {hasStarted && mode === 'solar' && (
         <PhysicsControlPanel
           physics={physics}
@@ -628,12 +825,22 @@ export const App: React.FC = () => {
       {hasStarted && mode === 'galaxy' && (
         <GalaxyControlPanel
           galaxyState={galaxyState}
-          onUpdateGalaxy={(partial) => setGalaxyState((prev) => ({ ...prev, ...partial }))}
+          onUpdateGalaxy={(partial) => {
+            setGalaxyState((prev) => ({ ...prev, ...partial }));
+            if (partial.infraredMode === true) {
+              pushLaiki(
+                'wow',
+                '🔭 韦布红外线透视开启！',
+                '哇！红外线穿透了创生之柱厚重的尘埃云，里面躲藏的几十颗刚诞生的闪耀小红星全都露出来了！',
+              );
+            }
+          }}
           onStartCollision={handleStartCollision}
           onToggleRogueBlackHole={handleToggleRogueBlackHole}
           onResetGalaxy={handleResetGalaxy}
           onTriggerWarp={handleTriggerGalaxyWarp}
           onSelectDeepBody={(id) => handleSelectBody(id)}
+          onTriggerSupernova={handleTriggerSupernova}
         />
       )}
 
@@ -647,6 +854,27 @@ export const App: React.FC = () => {
           onAnswerQuiz={handleAnswerQuiz}
           onJumpToMissionScope={handleJumpToMissionScope}
           onResetProgress={handleResetProgress}
+        />
+      )}
+
+      {/* 全新：🛡️ 行星防御 · 英语单词快选模式 */}
+      {hasStarted && mode === 'defense' && (
+        <PlanetaryDefenseMode
+          highScore={progress.defenseHighScore || 0}
+          onFinishRound={handleDefenseFinish}
+          onCelebrationBurst={() => setFireworksKey((k) => k + 1)}
+          onLaikiSpeak={pushLaiki}
+          onOpenVocabManager={() => setVocabModalOpen(true)}
+          onSelectDefensePlanet={handleSelectDefensePlanet}
+        />
+      )}
+
+      {/* 右侧 5 级宏大宇宙尺度标尺（打开百科或防御模式时自动隐让） */}
+      {hasStarted && (
+        <CosmicScaleRuler
+          sceneScope={sceneScope}
+          hidden={Boolean(selectedBody) || mode === 'defense'}
+          onJumpScope={handleJumpScope}
         />
       )}
 
@@ -677,14 +905,30 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* 底部快捷天体选择栏（随当前宇宙尺度自动切换列表） */}
-      {hasStarted && (
+      {/* 底部快捷天体选择栏 */}
+      {hasStarted && mode !== 'defense' && (
         <QuickPlanetDock
           sceneScope={sceneScope}
           selectedBodyId={selectedBodyId}
           onSelectBody={handleSelectBody}
         />
       )}
+
+      {/* AI 太空小狗「来奇」领航助手 */}
+      {hasStarted && (
+        <LaikiCopilotWidget
+          message={laikiMsg}
+          hasRightPanelOpen={Boolean(selectedBody)}
+          onQuickTipClick={() => {
+            const tip = LAIKI_FUN_TIPS[laikiTipIdxRef.current % LAIKI_FUN_TIPS.length];
+            laikiTipIdxRef.current++;
+            pushLaiki('tip', tip.title, tip.text);
+          }}
+        />
+      )}
+
+      {/* 英语单词库管理弹窗（添加/批量导入/删除/试听） */}
+      <VocabManagerModal isOpen={vocabModalOpen} onClose={() => setVocabModalOpen(false)} />
 
       {/* 顶部实时物理/科普事件 Toast */}
       {hasStarted && toasts.length > 0 && (
@@ -711,7 +955,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* 曲速跃迁 3D 星光隧道（兼容 Google Flow 外部视频替换） */}
+      {/* 曲速跃迁 3D 星光隧道 */}
       <WarpTransitionOverlay
         active={Boolean(warpState?.active)}
         label={warpState?.label || '曲速跃迁中…'}
@@ -719,7 +963,7 @@ export const App: React.FC = () => {
         onComplete={() => setWarpState(null)}
       />
 
-      {/* 闯关答对 & 勋章解锁全屏星空烟花 */}
+      {/* 闯关答对 & 防御高分星空烟花 */}
       <FireworksOverlay burstKey={fireworksKey} />
 
       {/* iOS 音频解锁全屏启动遮罩 */}

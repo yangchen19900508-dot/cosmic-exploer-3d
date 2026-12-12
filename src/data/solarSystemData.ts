@@ -385,6 +385,75 @@ export const SOLAR_SYSTEM_BODIES: CelestialBodyData[] = [
     voiceScript:
       '我们飞到了太阳系最遥远的深蓝边境——海王星！它不是靠运气看到的，而是科学家先用数学算出了它的位置，才用望远镜找到的！这里刮着比超音速飞机还快的超级狂风，绕太阳一圈要一百六十五年呢！',
   },
+  {
+    id: 'pluto',
+    name: '冥王星',
+    englishName: 'Pluto',
+    category: '柯伊伯带矮行星 · 冰封爱心世界',
+    badgeColor: '#e2a78f',
+    radius: 0.44,
+    orbitRadius: 58.2,
+    initialAngle: 2.35,
+    orbitInclination: 0.22,
+    axialTilt: 2.13,
+    rotationSpeed: -0.35,
+    orbitColor: '#f4a261',
+    atmosphereColor: '#93c5fd',
+    externalAudioFile: 'pluto.mp3',
+    stats: {
+      diameter: '2,377 千米（比月球还小）',
+      distanceFromSun: '约 59 亿千米 (39.5 AU)',
+      temperature: '约 -230°C（氮冰冻原）',
+      orbitPeriod: '248 个地球年',
+      dayLength: '6.4 个地球日',
+      moons: '5 颗（最大伴星卡戎与其共舞）',
+    },
+    realScaleAnalogy: '它比我们的月球还要小一圈，脸上却挂着一块比法国还大的“白色爱心冰原”！',
+    tagline: '带着巨大“白色爱心冰原”的柯伊伯带冰封小精灵',
+    description:
+      '冥王星生活在海王星外侧寒冷的柯伊伯带里。2015 年新视野号探测器飞掠时，竟然在它表面拍到了一颗超级可爱的巨型氮冰大爱心（汤博区）！',
+    funFacts: [
+      '冥王星轨道斜斜的、特别扁，有时甚至比海王星更靠近太阳！',
+      '它表面覆盖着冻成固体的氮冰和甲烷冰，还有由水冰堆成的 3,500 米冰山！',
+      '冥王星和它的大卫星卡戎个头很接近，像一对双胞胎互相绕着圈跳舞。',
+    ],
+    voiceScript:
+      '欢迎来到太阳系边疆的柯伊伯带——冥王星！虽然它个头比月球还小、冷到零下两百三十度，但表面却有一块超级巨大的白色冰封爱心，是宇宙送给小宇航员的浪漫礼物！',
+  },
+  {
+    id: 'voyager1',
+    name: '旅行者 1 号',
+    englishName: 'Voyager 1',
+    category: '星际探测器 · 人类最远使者',
+    badgeColor: '#facc15',
+    radius: 0.52,
+    orbitRadius: 66.0,
+    initialAngle: 0.55,
+    orbitInclination: 0.18,
+    axialTilt: 0.2,
+    rotationSpeed: 0.4,
+    orbitColor: '#fde047',
+    externalAudioFile: 'voyager1.mp3',
+    stats: {
+      diameter: '高增益天线宽 3.7 米',
+      distanceFromSun: '超过 245 亿千米 (164 AU+)',
+      temperature: '星际空间约 -270°C',
+      orbitPeriod: '已飞出日球层，永不回头',
+      dayLength: '光信号传回地球需 22.5 小时',
+      moons: '携带着“地球黄金唱片”',
+    },
+    realScaleAnalogy: '它于 1977 年出发，以每秒 17 千米的速度飞了近 50 年，成为人类派往银河深空的第一位信使！',
+    tagline: '带着地球音乐与问候、冲出太阳系的人类最远使者',
+    description:
+      '旅行者 1 号是人类造出飞得最远的宇宙飞船！它曾回头拍下著名的“暗淡蓝点”地球照片，机身侧面还挂着一张镀金铜唱片，记录了 55 种语言问候、鲸鱼歌声和巴赫名曲！',
+    funFacts: [
+      '离太阳太远晒不到阳光，旅行者 1 号靠核电池（钚-238）持续供电了近半个世纪！',
+      '它已经冲破太阳风气泡，成为人类历史上第一个进入真正“星际空间”的探测器！',
+      '黄金唱片上甚至刻着地球在银河系里的脉冲星定位地图！',
+    ],
+    voiceScript:
+      '深空传奇播报！你发现了人类飞得最远的宇宙使者——旅行者一号！它从一九七七年出发，带着录有地球音乐和人类问候的黄金唱片，已经冲出太阳系，正孤身飞向漫漫星海！',
+  },
 ];
 
 export const SOLAR_BODY_MAP: Record<CelestialBodyId, CelestialBodyData> = SOLAR_SYSTEM_BODIES.reduce(
@@ -409,4 +478,6 @@ export const IMPACT_FUN_MESSAGES: Record<CelestialBodyId, string> = {
   saturn: '🪐 彗星划破土星的冰晶光环并坠入气态大气层，溅起了无数碎冰火花！',
   uranus: '❄️ 彗星撞上了躺平打滚的天王星，在薄荷蓝冰云里激起了一圈极寒波纹！',
   neptune: '🌊 彗星坠入海王星的超音速风暴，瞬间被深蓝飓风撕成了发光碎片！',
+  pluto: '💗 彗星擦过冥王星的白色爱心冰原，扬起了一片晶莹的氮冰雪花！',
+  voyager1: '🛸 哇！彗星从旅行者 1 号身边呼啸掠过，金唱片安然无恙继续向银河深空航行！',
 };

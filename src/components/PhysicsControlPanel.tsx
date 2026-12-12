@@ -254,6 +254,60 @@ export const PhysicsControlPanel: React.FC<PhysicsControlPanelProps> = ({
             </button>
           </div>
 
+          {/* 3.5 行星实景自然奇观实验室（火星沙尘暴 / 金星剥云 / 太阳风暴极光 / 立体地标） */}
+          <div className="space-y-2 pt-3 border-t border-slate-700/50">
+            <span className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              行星天气与地貌实验
+            </span>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => onUpdatePhysics({ marsDustStorm: !physics.marsDustStorm })}
+                className={`py-2 px-2 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer active:scale-95 ${
+                  physics.marsDustStorm
+                    ? 'bg-orange-500/30 border-orange-400 text-orange-100 shadow-sm'
+                    : 'bg-slate-800/65 border-slate-700/70 text-slate-300 hover:border-orange-400/50'
+                }`}
+              >
+                🌪️ 火星沙尘暴
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdatePhysics({ venusRadarView: !physics.venusRadarView })}
+                className={`py-2 px-2 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer active:scale-95 ${
+                  physics.venusRadarView
+                    ? 'bg-rose-500/30 border-rose-400 text-rose-100 shadow-sm'
+                    : 'bg-slate-800/65 border-slate-700/70 text-slate-300 hover:border-rose-400/50'
+                }`}
+              >
+                🌋 金星雷达剥云
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdatePhysics({ solarFlareActive: !physics.solarFlareActive })}
+                className={`py-2 px-2 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer active:scale-95 ${
+                  physics.solarFlareActive
+                    ? 'bg-emerald-500/30 border-emerald-400 text-emerald-100 shadow-sm'
+                    : 'bg-slate-800/65 border-slate-700/70 text-slate-300 hover:border-emerald-400/50'
+                }`}
+              >
+                🌌 太阳风暴极光
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdatePhysics({ showLandmarks: !physics.showLandmarks })}
+                className={`py-2 px-2 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer active:scale-95 ${
+                  physics.showLandmarks
+                    ? 'bg-sky-500/25 border-sky-400/70 text-sky-100'
+                    : 'bg-slate-900/60 border-slate-700/60 text-slate-400'
+                }`}
+              >
+                📍 星球真实地标
+              </button>
+            </div>
+          </div>
+
           {/* 4. 比例模式与显示选项 */}
           <div className="space-y-2 pt-3 border-t border-slate-700/50">
             <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">

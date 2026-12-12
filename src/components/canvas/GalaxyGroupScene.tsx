@@ -739,6 +739,62 @@ export const GalaxyGroupScene: React.FC<GalaxyGroupSceneProps> = ({
         </Html>
       )}
 
+      {/* 远处经典草帽星系 (M104)：耀眼金色核球 + 漆黑对称尘埃帽檐 */}
+      <group
+        position={[-34, 18, -42]}
+        rotation={[0.14, 0.35, -0.18]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelectBody('sombrero');
+        }}
+      >
+        <mesh scale={[1.35, 0.72, 1.35]}>
+          <sphereGeometry args={[3.4, 24, 24]} />
+          <meshBasicMaterial
+            color="#fde68a"
+            transparent
+            opacity={0.78}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[3.4, 9.2, 64]} />
+          <meshBasicMaterial
+            color="#fef3c7"
+            transparent
+            opacity={0.62}
+            side={THREE.DoubleSide}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* 标志性暗黑星际尘埃带 */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.08, 0]}>
+          <ringGeometry args={[6.4, 8.9, 64]} />
+          <meshBasicMaterial color="#1e1b2e" transparent opacity={0.85} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      {galaxyState.showLabels && (
+        <Html position={[-34, 24.5, -42]} center distanceFactor={78} zIndexRange={[10, 0]}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectBody('sombrero');
+            }}
+            className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer ${
+              selectedBodyId === 'sombrero'
+                ? 'bg-amber-500/95 border-amber-200 text-white scale-110'
+                : 'bg-slate-950/90 border-amber-400/55 text-amber-200'
+            }`}
+          >
+            👒 草帽星系 M104
+          </button>
+        </Html>
+      )}
+
       {/* 流浪黑洞入侵体（带扭曲引力光晕） */}
       {galaxyState.rogueBlackHoleActive && (
         <group ref={rogueHoleRef} position={[-34, 4, 0]}>

@@ -1,6 +1,6 @@
-export type GameMode = 'solar' | 'galaxy' | 'mission';
+export type GameMode = 'solar' | 'galaxy' | 'defense' | 'mission';
 
-export type GalaxySubView = 'group' | 'interior';
+export type GalaxySubView = 'nearby' | 'interior' | 'group' | 'cosmic-web';
 
 export type ScaleMode = 'educational' | 'real-reference';
 
@@ -14,23 +14,37 @@ export type SolarBodyId =
   | 'jupiter'
   | 'saturn'
   | 'uranus'
-  | 'neptune';
+  | 'neptune'
+  | 'pluto'
+  | 'voyager1';
 
 export type DeepSpaceBodyId =
+  // 邻近恒星与系外宜居带 (nearby)
+  | 'proxima_centauri'
+  | 'trappist1'
+  | 'betelgeuse'
+  // 银河系内部奇观 (interior)
+  | 'sgr_a'
+  | 'pillars'
+  | 'pulsar'
+  | 'crab_nebula'
+  | 'vampire_binary'
+  // 本星系群与星系碰撞 (group)
   | 'milky_way'
   | 'andromeda'
   | 'lmc'
   | 'smc'
   | 'm87'
-  | 'sgr_a'
-  | 'pillars'
-  | 'pulsar';
+  | 'sombrero'
+  // 可观测宇宙大尺度结构 (cosmic-web)
+  | 'laniakea'
+  | 'cosmic_web';
 
 export type CelestialBodyId = SolarBodyId;
 
 export type AnyCosmicBodyId = SolarBodyId | DeepSpaceBodyId;
 
-/** 科普卡片通用数据结构（同时兼容太阳系天体与深空星系/黑洞/星云） */
+/** 科普卡片通用数据结构（同时兼容太阳系天体与深空星系/黑洞/星云/宇宙网） */
 export interface EncyclopediaBodyData {
   id: AnyCosmicBodyId;
   name: string;
@@ -46,7 +60,6 @@ export interface EncyclopediaBodyData {
     dayLength: string;
     moons: string;
   };
-  /** 自定义统计标签名（深空天体展示“星系跨度/距地球/核心现象”等更贴切） */
   statLabels?: {
     diameter: string;
     distanceFromSun: string;
@@ -62,27 +75,20 @@ export interface EncyclopediaBodyData {
   voiceScript: string;
   /** 是否支持曲速跃迁进入星系内部 */
   canWarpInside?: boolean;
+  /** 星球真实地貌奇观列表（用于立体地标展示） */
+  surfaceHighlights?: string[];
 }
 
 export interface CelestialBodyData extends EncyclopediaBodyData {
   id: SolarBodyId;
-  /** 教学观赏尺度下的视觉半径（Three.js 单位） */
   radius: number;
-  /** 教学观赏尺度下的轨道半径（太阳为 0，月球为相对地球的距离） */
   orbitRadius: number;
-  /** 初始轨道相位角（弧度） */
   initialAngle: number;
-  /** 轨道倾角（弧度） */
   orbitInclination: number;
-  /** 自转轴倾角（弧度） */
   axialTilt: number;
-  /** 自转速度（弧度/秒） */
   rotationSpeed: number;
-  /** 轨道颜色 */
   orbitColor: string;
-  /** 是否绕另一颗星球运行（例如月球绕地球） */
   parentId?: SolarBodyId;
-  /** 是否有行星光环 */
   ring?: {
     innerRadius: number;
     outerRadius: number;
@@ -90,11 +96,8 @@ export interface CelestialBodyData extends EncyclopediaBodyData {
     opacity: number;
     tiltOffset?: number;
   };
-  /** 是否有地球大气云层 */
   hasClouds?: boolean;
-  /** 是否有大气散射光晕 */
   atmosphereColor?: string;
-  /** 外部可选高清贴图文件名（位于 public/assets/textures/） */
   externalTextureFile?: string;
   externalCloudFile?: string;
   externalBumpFile?: string;
@@ -120,6 +123,10 @@ export interface PhysicsState {
   slingshotPower: number;
   showOrbits: boolean;
   showLabels: boolean;
+  showLandmarks: boolean;
+  marsDustStorm: boolean;
+  venusRadarView: boolean;
+  solarFlareActive: boolean;
   resetCounter: number;
 }
 
@@ -129,6 +136,8 @@ export interface GalaxyState {
   collisionPaused: boolean;
   collisionProgress: number; // 0 ~ 1（代表 0 ~ 65 亿年演化）
   rogueBlackHoleActive: boolean;
+  infraredMode: boolean; // 韦布红外线透视（穿透创生之柱露出新生小恒星）
+  supernovaTrigger: number; // 点击触发蟹状星云超新星爆发动画
   telescopeFov: number; // 星系内部第一视角望远镜变焦 (18° ~ 68°)
   showLabels: boolean;
   resetCounter: number;
@@ -152,17 +161,13 @@ export interface MissionItem {
   id: number;
   title: string;
   kind: MissionKind;
-  scope: 'solar' | 'galaxy-group' | 'galaxy-interior';
+  scope: 'solar' | 'galaxy-nearby' | 'galaxy-interior' | 'galaxy-group' | 'galaxy-web';
   prompt: string;
   hint: string;
-  /** 寻星任务目标天体 ID */
   targetBodyId?: AnyCosmicBodyId;
-  /** 选择题选项与正确答案索引 */
   options?: string[];
   correctOptionIndex?: number;
-  /** 答对后的科普奖励彩蛋 */
   rewardFact: string;
-  /** 解锁积分 */
   stars: number;
 }
 
@@ -180,6 +185,8 @@ export interface AstronautProgress {
   completedMissionIds: number[];
   unlockedBadgeIds: string[];
   visitedBodies: AnyCosmicBodyId[];
+  defenseHighScore: number;
+  defenseTotalDefeated: number;
   stats: {
     gravityExperimented: boolean;
     cometLaunched: boolean;
@@ -187,4 +194,29 @@ export interface AstronautProgress {
     collisionWatched: boolean;
     rogueHoleSpawned: boolean;
   };
+}
+
+export type VocabCategory = 'space' | 'grade2' | 'custom';
+
+export interface VocabWord {
+  id: string;
+  word: string;
+  meaning: string;
+  category: VocabCategory;
+  emoji: string;
+  example?: string;
+  exampleCn?: string;
+  audioFile?: string; // 预生成的美式 MP3，位于 public/assets/audio/en/
+  isCustom?: boolean;
+}
+
+export type DefenseQuizMode = 'listen_cn_to_en' | 'en_to_cn' | 'phonics_fill';
+export type DefenseSpeed = 'slow' | 'normal' | 'fast';
+export type DefensePlanet = 'earth' | 'mars';
+
+export interface LaikiMessage {
+  id: number;
+  mood: 'excited' | 'wow' | 'tip' | 'cheer';
+  title: string;
+  text: string;
 }

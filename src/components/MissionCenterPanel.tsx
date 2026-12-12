@@ -25,7 +25,7 @@ import { ACHIEVEMENT_BADGES, ASTRONAUT_MISSIONS } from '../data/missionsData';
 interface MissionCenterPanelProps {
   progress: AstronautProgress;
   activeMissionIndex: number;
-  currentSceneScope: 'solar' | 'galaxy-group' | 'galaxy-interior';
+  currentSceneScope: MissionItem['scope'];
   lastRewardBanner: { title: string; fact: string } | null;
   onSelectMissionIndex: (idx: number) => void;
   onAnswerQuiz: (mission: MissionItem, optionIdx: number) => void;
@@ -104,8 +104,10 @@ export const MissionCenterPanel: React.FC<MissionCenterPanelProps> = ({
 
   const scopeLabelMap: Record<MissionItem['scope'], string> = {
     solar: '☀️ 太阳系沙盒',
-    'galaxy-group': '🌌 本星系群',
+    'galaxy-nearby': '🌟 邻近恒星系',
     'galaxy-interior': '🕳️ 银河系内部第一视角',
+    'galaxy-group': '🌌 本星系群',
+    'galaxy-web': '🕸️ 930 亿光年宇宙网',
   };
 
   const needsSceneSwitch = currentSceneScope !== mission.scope;

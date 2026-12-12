@@ -18,9 +18,12 @@ export const QuickPlanetDock: React.FC<QuickPlanetDockProps> = ({
   const items =
     sceneScope === 'solar'
       ? SOLAR_SYSTEM_BODIES
-      : DEEP_SPACE_BODIES.filter((b) =>
-          sceneScope === 'galaxy-group' ? b.subView === 'group' : b.subView === 'interior',
-        );
+      : DEEP_SPACE_BODIES.filter((b) => {
+          if (sceneScope === 'galaxy-nearby') return b.subView === 'nearby';
+          if (sceneScope === 'galaxy-interior') return b.subView === 'interior';
+          if (sceneScope === 'galaxy-group') return b.subView === 'group';
+          return b.subView === 'cosmic-web';
+        });
 
   return (
     <div className="fixed bottom-3 left-3 right-3 z-30 flex justify-center pointer-events-none">

@@ -258,6 +258,21 @@ function generatePlanetTexture(id: CelestialBodyId): THREE.Texture {
           g = lerp(g, 240, wt * 0.7);
           b = lerp(b, 255, wt * 0.7);
         }
+      } else if (id === 'pluto') {
+        const n = fbmTileable(u, v, 8, 4, 4, 419);
+        r = lerp(138, 198, n);
+        g = lerp(102, 158, n);
+        b = lerp(88, 138, n);
+        // 标志性“汤博区白色爱心冰原”
+        const hx = (u - 0.52) / 0.14;
+        const hy = (0.52 - v) / 0.16;
+        const heart = Math.pow(hx * hx + hy * hy - 1, 3) - hx * hx * hy * hy * hy;
+        if (heart < 0.15) {
+          const wt = Math.max(0, Math.min(1, (0.15 - heart) * 2.2));
+          r = lerp(r, 245, wt * 0.88);
+          g = lerp(g, 238, wt * 0.88);
+          b = lerp(b, 230, wt * 0.88);
+        }
       } else {
         r = 255;
         g = 210;

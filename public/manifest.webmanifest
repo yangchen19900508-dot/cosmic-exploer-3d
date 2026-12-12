@@ -1,0 +1,26 @@
+{
+  "name": "星际探索者：3D 宇宙沙盒 2.0",
+  "short_name": "星际探索者3D",
+  "description": "5 级宏大宇宙沙盒、立体行星火山沙尘暴、创生之柱红外透视与英语单词行星防御战",
+  "lang": "zh-CN",
+  "theme_color": "#030712",
+  "background_color": "#030712",
+  "display": "standalone",
+  "orientation": "any",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
